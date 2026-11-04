@@ -1,5 +1,10 @@
 # `ntopenwith` CHANGELOG
 
+## v0.1.2 (2026-11-04)
+
+* Update the examples to ntfilepicker v0.2.1 and booba v0.12.1 at
+  `nimbleterminal.dev/booba`, including its ntwebterm browser assets.
+
 ## v0.1.1 (2026-10-20)
 
 * Find Windows handler names through ApplicationName and executable descriptions

@@ -81,7 +81,7 @@ ntfilepicker and booba stay out of the library's `go.mod`. It holds `ntopen`,
 action bar. booba's asset exporter is a `tool` of the module.
 
 The browser demo is `examples/choose -pretend` built for js/wasm and run by
-[booba](https://github.com/NimbleMarkets/go-booba) over ghostty-web. Bubble Tea
+[booba](https://nimbleterminal.dev/booba) over ntwebterm. Bubble Tea
 and the clipboard need forks under js/wasm; `wasm.work` (with `wasm.work.sum`)
 replaces them for the WASM build only, and native builds use `go.mod`.
 
