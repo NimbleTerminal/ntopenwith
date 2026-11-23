@@ -38,12 +38,12 @@ func (m model) gotChoices(msg choicesMsg) (tea.Model, tea.Cmd) {
 		return m, nil // the chooser closed, or moved on, before the list came
 	}
 	if len(msg.apps) == 0 && msg.switching {
-		m.say(true, "No app can %s %s", msg.verb, m.name(msg.target))
+		m.say(true, "No app can %s %s", msg.verb, targetName(msg.target))
 		return m, nil
 	}
 	if len(msg.apps) == 0 {
 		m.chooser = nil
-		m.say(true, "No app can %s %s", msg.verb, m.name(msg.target))
+		m.say(true, "No app can %s %s", msg.verb, targetName(msg.target))
 		return m, nil
 	}
 	c := &chooser{target: msg.target, verb: msg.verb, apps: msg.apps}
@@ -70,6 +70,9 @@ func (m model) chooserKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "end":
 		c.cursor = len(c.apps) - 1
 	case "tab":
+		if c.target.URL != "" {
+			return m, nil
+		}
 		// The same file, with the other verb's list.
 		v := other(c.verb)
 		if v == ntopenwith.Edit && c.target.Directory {
@@ -102,14 +105,17 @@ func (m model) defaultSet(msg defaultMsg) (tea.Model, tea.Cmd) {
 		m.say(true, "Could not save the default: %s", safe(msg.err.Error()))
 		return m, nil
 	}
-	kind := safe(msg.target.Key())
+	kind := safe(msg.target.Key()) + " files"
 	if msg.target.Directory {
 		kind = "folders"
 	}
+	if msg.target.URL != "" {
+		kind = safe(msg.target.Key()) + " links"
+	}
 	if msg.app.ID == ntopenwith.SystemID && msg.verb == ntopenwith.Open {
-		m.say(false, "No saved app to open %s files: the system's default is used", kind)
+		m.say(false, "No saved app to open %s: the system's default is used", kind)
 	} else {
-		m.say(false, "%s is now the app to %s %s files", safe(msg.app.Name), msg.verb, kind)
+		m.say(false, "%s is now the app to %s %s", safe(msg.app.Name), msg.verb, kind)
 	}
 	// Ask again, so that the mark moves to the app now chosen.
 	return m, m.choices(msg.target, msg.verb, msg.app.ID)
@@ -121,7 +127,7 @@ func (c *chooser) over(base string, width, height int) string {
 	if c.verb == ntopenwith.Edit {
 		verb = "Edit"
 	}
-	title := verb + " " + safe(baseName(c.target.Path)) + " with"
+	title := verb + " " + targetName(c.target) + " with"
 	// As wide as the longest row, within the screen.
 	inner := lipgloss.Width(title)
 	for _, a := range c.apps {
@@ -170,12 +176,4 @@ func tag(a ntopenwith.App) string {
 		return "  (terminal)"
 	}
 	return ""
-}
-
-// baseName is the last element of a slash or OS path.
-func baseName(p string) string {
-	if i := strings.LastIndexAny(p, `/\`); i >= 0 {
-		return p[i+1:]
-	}
-	return p
 }

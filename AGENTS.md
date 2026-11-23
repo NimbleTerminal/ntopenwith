@@ -2,7 +2,7 @@
 
 ## What ntopenwith is
 
-A library that lists the apps able to open or edit a file, picks one (the OS
+A library that lists the apps able to open a file or URL or edit a file, picks one (the OS
 default first, the person's saved choice over it) and launches it safely without
 a shell. Module `nimbleterminal.dev/ntopenwith`, Go 1.26.8+. README is the
 introduction, DEVELOP.md is for working on it; keep them, this file and
@@ -34,7 +34,7 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   `examples/choose` is a Bubble Tea host on ntfilepicker (Enter, Ctrl+E,
   Alt+Enter, Alt+E, a chooser with Tab between Open and Edit and `d` for the
   default), native or `-pretend`
-  (a made-up home folder and a pretend `Source` in `pretend.go`; always under
+  (a made-up home folder with an example.com link and a pretend `Source` in `pretend.go`; always under
   js/wasm). `examples/internal/demorun` publishes keys to booba's action bar.
 - `web/`, `scripts/`, `wasm.work`: the browser demo of `choose`, as in
   `../ntfilepicker`. `wasm.work` holds the js/wasm forks of Bubble Tea and the
@@ -53,8 +53,8 @@ CHANGELOG consistent with the code. Written for gloss to move onto
 - No user interface and no Bubble Tea. A terminal app comes back as an
   unstarted `*exec.Cmd`; the library never starts one.
 - The library never invokes a shell (a desktop entry's own `Exec` may name one;
-  README, Safety). What runs: an OS handler through the OS's launcher (`open -a`,
-  `ShellExecuteExW`), an XDG `Exec` expanded per the Desktop Entry
+  README, Safety). What runs: an OS handler through the OS's launcher or its
+  registered Windows URL command, an XDG `Exec` expanded per the Desktop Entry
   specification, a `List` command compiled into the program, or
   `$VISUAL`/`$EDITOR`. Nothing else, and nothing from a preference file, a
   file name, or any environment variable other than `VISUAL`/`EDITOR` can add a
@@ -66,6 +66,15 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   climbs to `application/octet-stream`; cycles, depth and breadth are bounded.
 - Preferences hold IDs only; an ID launches only if the source still offers it
   for that target and verb. `Layered` launches only what it offers now.
+- Exactly one of `Target.Path` and `Target.URL` is required for listing and
+  launching. URL targets are Open only. Preserve the original URL as one
+  argument, validate it and leave scheme policy to the caller. The lower-case
+  scheme supplies the type and default kind. File-only fields are ignored.
+  Settings can query `AllApps` with an extension or representative URL.
+- macOS uses a string CFURL and all roles for an address. XDG scheme handlers
+  must declare `x-scheme-handler/<scheme>` and accept URL arguments. Windows
+  reads URL UserChoice and RegisteredApplications. Split a selected ProgID's
+  open command before substituting the URL into one whole argument.
 - Paths launched are absolute, cleaned, NUL-free, a regular file (a directory
   only for `Reveal` or a `Directory` target), and passed as one argument.
 - Edit on a non-`Text` target never offers or uses `$VISUAL`/`$EDITOR`.

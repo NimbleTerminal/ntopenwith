@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -218,11 +219,30 @@ func (ix *Index) handlers(mime string) []Entry {
 // type, else its nearest parent's. Missing, filtered or unassociated apps
 // are skipped. MIME aliases are resolved before looking up defaults.
 func (ix *Index) Default(mime string) (Entry, bool) {
+	return ix.defaultAmong(ix.ancestry(mime), ix.Handlers(mime))
+}
+
+// SchemeHandlers returns entries declaring this scheme and a usable Exec,
+// and the first of those entries in mimeapps.list's default lookup order.
+func (ix *Index) SchemeHandlers(scheme string) ([]Entry, Entry, bool) {
+	mime := "x-scheme-handler/" + scheme
+	entries := slices.DeleteFunc(ix.handlers(mime), func(e Entry) bool {
+		if !slices.ContainsFunc(e.MimeTypes, func(m string) bool { return strings.EqualFold(m, mime) }) {
+			return true
+		}
+		_, err := ExpandURL(e, "scheme:address")
+		return err != nil
+	})
+	def, ok := ix.defaultAmong([]string{mime}, entries)
+	return entries, def, ok
+}
+
+func (ix *Index) defaultAmong(types []string, entries []Entry) (Entry, bool) {
 	associated := map[string]bool{}
-	for _, e := range ix.Handlers(mime) {
+	for _, e := range entries {
 		associated[e.ID] = true
 	}
-	for _, typ := range ix.ancestry(mime) {
+	for _, typ := range types {
 		for _, f := range ix.assocs {
 			for _, id := range f.defaults[typ] {
 				if e, ok := ix.entries[id]; ok && associated[id] {

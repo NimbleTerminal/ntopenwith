@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// ListApp is one app a program compiles in, with the files it is offered for.
+// ListApp is one app a program compiles in, with the targets it is offered for.
 type ListApp struct {
 	// ID is the app's ID in preferences; it is the developer's own.
 	ID string
@@ -19,12 +19,12 @@ type ListApp struct {
 	// Verbs are the verbs the app is offered for.
 	Verbs []Verb
 	// Kinds are the Target.Kind or Target.Type values the app is offered for;
-	// kinds and extensions match without regard to case; empty means every file.
+	// kinds, extensions and schemes match without regard to case. Empty means all.
 	Kinds []string
 	// Text offers the app only for text targets.
 	Text bool
 	// Command is the program and its arguments. An argument that is exactly
-	// "{}" stands for the file's path; with none, the path is appended.
+	// "{}" stands for the path or URL. With none, the argument is appended.
 	Command []string
 	// Terminal means Launch returns the command unstarted, for the caller to
 	// run in its terminal.
@@ -72,7 +72,7 @@ func (a *ListApp) offered(t Target, v Verb) bool {
 	if !slices.Contains(a.Verbs, v) {
 		return false
 	}
-	if a.Text && !t.Text {
+	if a.Text && (!t.Text || t.URL != "") {
 		return false
 	}
 	return t.matchesKinds(a.Kinds)
@@ -141,6 +141,10 @@ func (l *list) Apps(ctx context.Context, t Target, v Verb) ([]App, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	t, err := t.Normalize()
+	if err != nil || (t.URL != "" && v != Open) {
+		return nil, err
+	}
 	var first, rest []App
 	for i := range l.apps {
 		a := &l.apps[i]
@@ -166,6 +170,10 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 	if runtime.GOOS == "js" {
 		return nil, ErrUnsupported
 	}
+	arg, err := t.LaunchArgument(v)
+	if err != nil {
+		return nil, err
+	}
 	var entry *ListApp
 	for i := range l.apps {
 		if l.apps[i].ID == app.ID {
@@ -177,10 +185,6 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 	if entry == nil || !entry.offered(t, v) || !entry.available() {
 		return nil, ErrNotOffered
 	}
-	path, err := CheckPath(t.Path, t.Directory)
-	if err != nil {
-		return nil, err
-	}
 	var argv []string
 	if bundle := entry.Bundle; bundle != "" && hostOS == "darwin" {
 		dir := findBundle(bundle)
@@ -191,7 +195,7 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 	} else if argv, err = entry.argv(); err != nil {
 		return nil, err
 	}
-	argv, err = Command(argv, path)
+	argv, err = substitute(argv, arg)
 	if err != nil {
 		return nil, err
 	}

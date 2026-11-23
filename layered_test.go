@@ -310,9 +310,9 @@ func TestHideForScopesByVerbAndKind(t *testing.T) {
 	}{
 		{HideFor(nil, []string{".png"}, "qt"), png, Open, false},
 		{HideFor(nil, []string{".PNG"}, "qt"), png, Open, false},
-		{HideFor(nil, []string{".png"}, "qt"), Target{Ext: ".PNG"}, Edit, false},
-		{HideFor(nil, []string{"IMAGE/*"}, "qt"), Target{Kind: "image/*"}, Edit, false},
-		{HideFor(nil, []string{"image/*"}, "qt"), Target{Kind: "IMAGE/*"}, Edit, false},
+		{HideFor(nil, []string{".png"}, "qt"), Target{Path: "sample", Ext: ".PNG"}, Edit, false},
+		{HideFor(nil, []string{"IMAGE/*"}, "qt"), Target{Path: "sample", Kind: "image/*"}, Edit, false},
+		{HideFor(nil, []string{"image/*"}, "qt"), Target{Path: "sample", Kind: "IMAGE/*"}, Edit, false},
 		{HideFor(nil, []string{".png"}, "qt"), png, Edit, false},
 		{HideFor(nil, []string{".png"}, "qt"), mov, Open, true},
 		{HideFor([]Verb{Open}, nil, "qt"), mov, Open, false},

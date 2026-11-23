@@ -113,7 +113,7 @@ func newWinFixture(t *testing.T) *winFixture {
 		f.shelled = append(f.shelled, []string{path, verb, progID})
 		return nil
 	}
-	f.src = newWinSource(f.reg, friendly, shell, new(cache))
+	f.src = &winSource{reg: f.reg, friendly: friendly, shell: shell, listings: new(cache)}
 	return f
 }
 
@@ -367,4 +367,40 @@ func TestWindowsSourceProgIDCase(t *testing.T) {
 	if want := [][]string{{f.png, "open", "Viewer.PNG"}}; !reflect.DeepEqual(f.shelled, want) {
 		t.Errorf("shell ran %v, want %v", f.shelled, want)
 	}
+}
+
+func TestWindowsURL(t *testing.T) {
+	f := newWinFixture(t)
+	keys := f.reg.keys
+	keys[`HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice`] = [][2]string{{"ProgId", "First.URL"}}
+	for root, id := range map[string]string{"HKCU": "First.URL", "HKLM": "Other.URL"} {
+		keys[root+`\Software\RegisteredApplications`] = [][2]string{{"Browser", `Software\Browser\Capabilities`}}
+		keys[root+`\Software\Browser\Capabilities\URLAssociations`] = [][2]string{{"https", id}}
+		keys[`HKCR\`+id+`\shell\open\command`] = [][2]string{{"", `"C:\Program Files\Browser.exe" --new "%1"`}}
+	}
+	f.src.splitCommand = func(line string) ([]string, error) {
+		if line != `"C:\Program Files\Browser.exe" --new "%1"` {
+			t.Fatalf("command %q", line)
+		}
+		return []string{`C:\Program Files\Browser.exe`, "--new", "%1"}, nil
+	}
+	target := ntopenwith.Target{URL: `HTTPS://example.com/?q="&b=|^%25%1`, Kind: "links"}
+	apps, err := f.src.Apps(t.Context(), target, ntopenwith.Open)
+	if err != nil || !reflect.DeepEqual(ids(apps), []string{"win:First.URL", "system", "win:Other.URL"}) || !apps[0].Default {
+		t.Fatalf("Apps = %v, %v", apps, err)
+	}
+	started := capture(t)
+	for _, app := range apps[1:] {
+		if _, err := f.src.Launch(t.Context(), target, ntopenwith.Open, app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !reflect.DeepEqual(*started, [][]string{{`C:\Program Files\Browser.exe`, "--new", target.URL}}) || !reflect.DeepEqual(f.shelled, [][]string{{target.URL, "open", ""}}) {
+		t.Fatalf("started %q, shell %q", *started, f.shelled)
+	}
+	delete(keys, `HKLM\Software\RegisteredApplications`)
+	if _, err := f.src.Launch(t.Context(), target, ntopenwith.Open, apps[2]); !errors.Is(err, ntopenwith.ErrNotOffered) {
+		t.Fatalf("removed browser launch = %v", err)
+	}
+	checkURLEdit(t, f.src, target)
 }

@@ -1,0 +1,93 @@
+package ntopenwith
+
+import (
+	"errors"
+	"slices"
+	"testing"
+)
+
+func TestURLTargets(t *testing.T) {
+	src := Layered(List())
+	for _, target := range []Target{
+		{}, {Ext: ".txt"}, {Path: "file", URL: "https://example.com"},
+		{URL: "example.com"}, {URL: "https://[bad"}, {URL: "https://example.com/%ZZ"},
+		{URL: "x:a b"}, {URL: "x:a\x00b"}, {URL: "x:a\x7fb"}, {URL: "x:a\u0085b"},
+	} {
+		if _, err := src.Apps(t.Context(), target, Open); err == nil {
+			t.Errorf("Apps accepted %+v", target)
+		}
+		if _, err := src.Launch(t.Context(), target, Open, App{}); err == nil || errors.Is(err, ErrNotOffered) {
+			t.Errorf("Launch(%+v) validation error = %v", target, err)
+		}
+	}
+	for _, tc := range []struct{ url, scheme string }{
+		{"HTTPS://example.com/a.txt", "https"}, {"my+app:opaque", "my+app"}, {"mailto:a@example.com", "mailto"},
+	} {
+		target := Target{URL: tc.url}
+		normalized, err := target.Normalize()
+		if err != nil || normalized.Kind != tc.scheme || target.Key() != tc.scheme || normalized.URL != tc.url {
+			t.Errorf("Normalize(%q) = %+v, %v; key %q", tc.url, normalized, err, target.Key())
+		}
+		target.Kind = "web"
+		if target.Key() != "web" || target.Type() != tc.scheme {
+			t.Errorf("custom kind: Key %q Type %q", target.Key(), target.Type())
+		}
+	}
+}
+
+func TestURLChoicesAndLaunch(t *testing.T) {
+	stubLookPath(t, "browser")
+	browser := func(id string) ListApp {
+		return ListApp{ID: id, Command: []string{"browser", "--open", "{}", "--end"}, Kinds: []string{"HTTPS"}, Verbs: []Verb{Open, Edit}, Terminal: true}
+	}
+	src := Layered(List(browser("a"), browser("b"), browser("c")), HideFor([]Verb{Open}, []string{"hTTps"}, "a"), Rank("c"))
+	r := NewResolver(src, Preferences{})
+	target := Target{URL: `HTTPS://example.com/?a=1&b=|^%25"x`}
+	apps, err := r.Choices(t.Context(), target, Open)
+	if err != nil || !slices.Equal(ids(apps), []string{"c", "b"}) {
+		t.Fatalf("choices = %v, %v", apps, err)
+	}
+	if err := r.SetDefault(t.Context(), target, Open, "b"); err != nil {
+		t.Fatal(err)
+	}
+	choice, err := r.Resolve(t.Context(), Target{URL: "https://other.example/"}, Open)
+	if err != nil || choice.App.ID != "b" {
+		t.Fatalf("resolved %+v, %v", choice, err)
+	}
+	cmd, err := r.Launch(t.Context(), target, Open, choice.App)
+	if err != nil || cmd == nil || cmd.Process != nil || !slices.Equal(cmd.Args, []string{"browser", "--open", target.URL, "--end"}) {
+		t.Fatalf("launch = %v, %v", cmd, err)
+	}
+	if err := r.SetHidden("b", true); err != nil {
+		t.Fatal(err)
+	}
+	choice, err = r.Resolve(t.Context(), target, Open)
+	if err != nil || !choice.Fallback || choice.App.ID != "c" {
+		t.Fatalf("hidden default: %+v, %v", choice, err)
+	}
+	all, err := r.AllApps(t.Context(), map[string]string{"web": "https://example.com/"})
+	if err != nil || !slices.Contains(ids(all), "b") {
+		t.Fatalf("settings = %v, %v", all, err)
+	}
+}
+
+func TestURLEdit(t *testing.T) {
+	raw := fixed(App{ID: "e", Default: true})
+	target := Target{URL: "custom:value", Text: true}
+	for _, src := range []Source{List(TerminalEditor()), Layered(raw)} {
+		apps, err := src.Apps(t.Context(), target, Edit)
+		if err != nil || len(apps) != 0 {
+			t.Fatalf("Apps = %v, %v", apps, err)
+		}
+		if _, err := src.Launch(t.Context(), target, Edit, App{ID: "e"}); !errors.Is(err, ErrUnsupported) {
+			t.Errorf("Launch = %v", err)
+		}
+	}
+	r := NewResolver(raw, Preferences{})
+	if apps, err := r.Choices(t.Context(), target, Edit); err != nil || len(apps) != 0 {
+		t.Fatalf("Choices = %v, %v", apps, err)
+	}
+	if _, err := r.Launch(t.Context(), target, Edit, App{ID: "e"}); !errors.Is(err, ErrUnsupported) || len(raw.launched) > 0 {
+		t.Fatalf("Launch = %v, %v", raw.launched, err)
+	}
+}

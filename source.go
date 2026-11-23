@@ -44,6 +44,7 @@ type App struct {
 // Source offers apps for a target and launches them.
 type Source interface {
 	// Apps lists the apps that can perform v on t, in the order to show them.
+	// For URL targets only Open is offered.
 	Apps(ctx context.Context, t Target, v Verb) ([]App, error)
 	// Launch starts app on t. A graphical app is started and a nil command
 	// returned; a terminal app comes back as an unstarted command to run.

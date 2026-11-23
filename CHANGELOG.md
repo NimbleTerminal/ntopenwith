@@ -1,5 +1,15 @@
 # `ntopenwith` CHANGELOG
 
+## Unreleased
+
+* Add `Target.URL` for scheme-handler discovery, saved browser choices and
+  shell-free Open on macOS, Windows and XDG desktops. The scheme supplies the
+  default kind. Callers choose which schemes to expose.
+* Require exactly one of `Path` and `URL` on a target. `Resolver.AllApps`
+  accepts file extensions and representative URLs for settings screens.
+* Accept URLs in `ntopen list` and `ntopen open`, and add a browser chooser
+  to the pretend home in the native and WebAssembly demos.
+
 ## v0.1.2 (2026-11-04)
 
 * Update the examples to ntfilepicker v0.2.1 and booba v0.12.1 at

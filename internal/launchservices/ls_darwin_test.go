@@ -89,3 +89,35 @@ func TestServicesRefuseBadInput(t *testing.T) {
 		t.Errorf("DefaultForType(unknown) = %v, %v", ok, err)
 	}
 }
+
+func TestServicesRealURL(t *testing.T) {
+	ls, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const address = "https://example.com/"
+	apps, err := ls.ForURL(address, All)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkBundles(t, "https", apps)
+	def, ok, err := ls.DefaultForURL(address, All)
+	if err != nil || !ok {
+		t.Fatalf("default = %+v, %t, %v", def, ok, err)
+	}
+	checkBundle(t, "default https", def)
+}
+
+// Core Foundation requires some punctuation to be escaped even in the query.
+// The lookup must still return browsers for an address accepted by Target.
+func TestServicesURLWithPunctuation(t *testing.T) {
+	ls, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	apps, err := ls.ForURL("https://example.com/?x=|^%25&y=1", All)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkBundles(t, "https with punctuation", apps)
+}

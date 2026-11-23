@@ -160,9 +160,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case execDoneMsg:
 		name := safe(msg.app.Name)
 		if msg.err != nil {
-			m.say(true, "%s on %s: %v", name, m.name(msg.target), msg.err)
+			m.say(true, "%s on %s: %v", name, targetName(msg.target), msg.err)
 		} else {
-			m.say(false, "Back from %s (%s)", name, m.name(msg.target))
+			m.say(false, "Back from %s (%s)", name, targetName(msg.target))
 		}
 		return m, nil
 	case defaultMsg:
@@ -192,6 +192,9 @@ func (m model) onCurrent(v ntopenwith.Verb, act func(ntopenwith.Target, ntopenwi
 
 // target is what ntopenwith is told about the file at a chooser path.
 func (m model) target(p string, dir bool) ntopenwith.Target {
+	if m.pretend != nil && p == pretendHome+"/"+linkRow {
+		return ntopenwith.Target{URL: linkAddress}
+	}
 	t := ntopenwith.Target{Path: p, Directory: dir, Text: !dir && isText(p)}
 	if m.pretend == nil {
 		t.Path = m.volume + filepath.FromSlash(p)
@@ -255,7 +258,7 @@ func (m model) resolved(msg resolvedMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) launched(msg launchedMsg) (tea.Model, tea.Cmd) {
-	name, file := safe(msg.app.Name), m.name(msg.target)
+	name, file := safe(msg.app.Name), targetName(msg.target)
 	var note string
 	if msg.fallback {
 		note = " · saved app unavailable"
@@ -283,8 +286,13 @@ func (m model) launched(msg launchedMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// name is a file's name, safe to draw.
-func (m model) name(t ntopenwith.Target) string { return safe(filepath.Base(t.Path)) }
+// targetName is the address or file name, safe to draw.
+func targetName(t ntopenwith.Target) string {
+	if t.URL != "" {
+		return safe(t.URL)
+	}
+	return safe(filepath.Base(t.Path))
+}
 
 func (m *model) say(failed bool, format string, args ...any) {
 	m.status, m.failed = fmt.Sprintf(format, args...), failed
@@ -312,7 +320,9 @@ func (m model) View() tea.View {
 		style = errorStyle
 	}
 	hint := "Enter open · Ctrl+E edit · Alt+Enter open with (Tab: edit with) · Alt+E edit with · Ctrl+C quit"
-	if m.chooser != nil {
+	if m.chooser != nil && m.chooser.target.URL != "" {
+		hint = "↑/↓ move · Enter open · d make default · Esc close"
+	} else if m.chooser != nil {
 		hint = "↑/↓ move · Enter " + string(m.chooser.verb) + " · Tab " + string(other(m.chooser.verb)) + " with · d make default · Esc close"
 	}
 	rule := ruleStyle.Render(strings.Repeat("─", w))

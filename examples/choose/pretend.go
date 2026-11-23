@@ -14,12 +14,15 @@ import (
 
 // pretendHome is where the pretend mode starts: a made-up person's home.
 const pretendHome = "/home/ada"
+const linkRow = "example.com.url"
+const linkAddress = "https://example.com/"
 
 // pretendFiles is the made-up home folder, by path under it and size in
 // bytes. A name ending in "/" is an empty folder.
 var pretendFiles = map[string]int64{
 	"Desktop/":                            0,
 	"Downloads/":                          0,
+	linkRow:                               0,
 	"todo.txt":                            312,
 	"Pictures/landscape.png":              2_480_211,
 	"Pictures/portrait.jpg":               1_120_004,
@@ -82,6 +85,12 @@ var (
 // on 2026-10-20, trimmed. Images list QuickTime Player as an editor, as the
 // real data does: the Layered in main corrects that.
 var pretendApps = map[string][]pretendApp{
+	// Browsers from ntopen list https://example.com/ on macOS, 2026-11-23.
+	"https": {
+		app("com.apple.Safari", "Safari", open, open),
+		app("org.mozilla.firefox", "Firefox", open, nil),
+		app("com.google.Chrome", "Google Chrome", open, nil),
+	},
 	".png":  {preview, pixelmator, safari, quickTime},
 	".jpg":  {preview, pixelmator, safari, quickTime},
 	".heic": {preview, pixelmator, app("com.apple.Safari", "Safari", open, nil)},
@@ -136,6 +145,10 @@ func (p *pretend) Apps(ctx context.Context, t ntopenwith.Target, v ntopenwith.Ve
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	t, err := t.Normalize()
+	if err != nil || (t.URL != "" && v != ntopenwith.Open) {
+		return nil, err
+	}
 	var apps []ntopenwith.App
 	if t.Directory {
 		if v == ntopenwith.Open {
@@ -163,17 +176,23 @@ func (p *pretend) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwith.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	// As Resolver.Launch checks a real path, check that this one is in the tree.
-	info, err := fs.Stat(p.fsys, strings.TrimPrefix(t.Path, "/"))
-	if err != nil {
+	value := t.URL
+	if value == "" {
+		// As Resolver.Launch checks a real path, check that this one is in the tree.
+		info, err := fs.Stat(p.fsys, strings.TrimPrefix(t.Path, "/"))
+		if err != nil {
+			return nil, err
+		}
+		if info.IsDir() != t.Directory {
+			return nil, &fs.PathError{Op: "launch", Path: t.Path, Err: fs.ErrInvalid}
+		}
+		value = t.Path
+	} else if _, err := t.LaunchArgument(v); err != nil {
 		return nil, err
-	}
-	if info.IsDir() != t.Directory {
-		return nil, &fs.PathError{Op: "launch", Path: t.Path, Err: fs.ErrInvalid}
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.launched = append(p.launched, string(v)+" "+app.ID+" "+t.Path)
+	p.launched = append(p.launched, string(v)+" "+app.ID+" "+value)
 	return nil, nil
 }
 

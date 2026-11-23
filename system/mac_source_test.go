@@ -204,7 +204,7 @@ func TestDarwinSourceCachesByPath(t *testing.T) {
 	}
 	ls.calls = nil
 	for range 2 {
-		if _, err := src.Apps(ctx, ntopenwith.Target{Ext: ".png"}, ntopenwith.Open); err != nil {
+		if _, err := src.Apps(ctx, ntopenwith.Target{Path: "sample.png", Ext: ".png"}, ntopenwith.Open); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -285,4 +285,37 @@ func TestDarwinSourceDirectory(t *testing.T) {
 	if want := [][]string{{"open", dir}}; !reflect.DeepEqual(*got, want) {
 		t.Fatalf("started %v, want %v", *got, want)
 	}
+}
+
+func (f *fakeLS) ForURL(address string, r launchservices.Role) ([]launchservices.Bundle, error) {
+	return f.list("url:"+address, r)
+}
+
+func (f *fakeLS) DefaultForURL(address string, r launchservices.Role) (launchservices.Bundle, bool, error) {
+	return f.dflt("default-url:"+address, r)
+}
+
+func TestMacURL(t *testing.T) {
+	src, ls, _ := macFixture(t)
+	// URL lookups may include apps registered with the shell role.
+	ls.apps[launchservices.All] = []launchservices.Bundle{preview, pixel}
+	ls.def[launchservices.All] = preview
+	target := ntopenwith.Target{URL: "https://example.com/?a=1&b=|^%25"}
+	apps, err := src.Apps(t.Context(), target, ntopenwith.Open)
+	if err != nil || !reflect.DeepEqual(ids(apps), []string{"mac:" + preview.ID, "system", "mac:" + pixel.ID}) || !apps[0].Default {
+		t.Fatalf("Apps = %v, %v", apps, err)
+	}
+	if !reflect.DeepEqual(ls.calls, []string{"default-url:" + target.URL, "url:" + target.URL}) {
+		t.Fatalf("queries = %v", ls.calls)
+	}
+	started := capture(t)
+	for _, app := range apps[1:] {
+		if _, err := src.Launch(t.Context(), target, ntopenwith.Open, app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := [][]string{{"open", target.URL}, {"open", "-b", pixel.ID, target.URL}}; !reflect.DeepEqual(*started, want) {
+		t.Fatalf("started %q", *started)
+	}
+	checkURLEdit(t, src, target)
 }

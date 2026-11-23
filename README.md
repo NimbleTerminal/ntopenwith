@@ -5,7 +5,7 @@
     <a href="https://pkg.go.dev/nimbleterminal.dev/ntopenwith"><img src="https://pkg.go.dev/badge/nimbleterminal.dev/ntopenwith.svg" alt="GoDoc"></a>
 </p>
 
-Open and edit files with the apps the system knows. For a file and a verb,
+Open files and URLs, and edit files, with the apps the system knows. For a file and a verb,
 *open* or *edit*, ntopenwith lists the apps that can do it, picks one (the
 operating system's default, unless the person has saved a choice of their own),
 and launches it without a shell.
@@ -35,6 +35,7 @@ To try it on your machine, from a clone:
 task build
 bin/ntopen list photo.png     # the apps for open and edit; * marks the default
 bin/ntopen open photo.png
+bin/ntopen list https://example.com/
 bin/ntopen edit notes.txt --app mac:com.apple.TextEdit
 ```
 
@@ -68,8 +69,9 @@ apps, err := src.Apps(ctx, ntopenwith.Target{Path: "/home/me/photo.png"}, ntopen
 ```
 
 Listings are kept for five seconds; `system.Refresh()` drops them, for after an
-install. Asking for a type alone (no `Path`, an `Ext` such as `.png`) works too,
-as a settings screen needs. Launching needs a path.
+install. For a settings screen, pass representative extensions and URLs to
+`Resolver.AllApps`. For an individual file-type listing you can use
+`Target{Path: "sample.png", Ext: ".png"}` without creating a file.
 
 ### Your own list: `ntopenwith.List`
 
@@ -126,6 +128,29 @@ with the ID of an app already listed only renames it. `Override(src)` lets a
 later source's default win. `Layered` is a `Source`, so
 it nests. A program that wants a fixed list passes only `List(...)`.
 
+## Web addresses
+
+Set exactly one of `Target.Path` and `Target.URL`. A URL supports `Open` only.
+The caller decides which schemes to offer. For web links, accept `http` and
+`https`. The library accepts any scheme and checks that the address parses
+and contains no spaces or control characters.
+
+```go
+t := ntopenwith.Target{URL: "https://example.com/"}
+apps, err := r.Choices(ctx, t, ntopenwith.Open) // for an “Open link with…” menu
+// After the person selects an app from apps:
+cmd, err := r.Launch(ctx, t, ntopenwith.Open, selected)
+```
+
+The lower-case scheme is the default preference key. Set `Kind: "web"` on
+both HTTP and HTTPS targets to share one saved browser. `SetDefault`,
+`SetHidden`, `HideFor`, `Rank` and `ListApp.Kinds` work as they do for files.
+A settings screen can include `"web": "https://example.com/"` in the map
+passed to `AllApps`. Browser profiles belong to the app and have no separate
+rows. A caller can add a terminal browser with a `Source` or a terminal
+`ListApp`. Its command receives the original address as one argument.
+Reveal and copy-path actions apply only to files and folders.
+
 ## Choosing and launching
 
 A `Resolver` joins a source and the person's `Preferences` and answers "what
@@ -175,7 +200,7 @@ Open menu adds the row itself.
 
 `Preferences` is a plain value, app IDs only: `Defaults` (verb, then kind, to ID)
 and `Hidden`. The kind is `Target.Kind`, your own name for the type (`pdf`,
-`image/*`), else the extension. `LoadPreferences(path)` and `Save(path)` keep it
+`image/*`), else the extension for a file or the scheme for a URL. `LoadPreferences(path)` and `Save(path)` keep it
 in a file of at most 64 KiB, one JSON object with unknown fields and trailing data
 rejected, written to a temporary file and renamed, in a folder made `0700`.
 `LoadLegacyPreferences` reads gloss's earlier format. A missing file is empty
@@ -191,8 +216,8 @@ App IDs are `system`, `terminal-editor`, `mac:<bundle id>`, `xdg:<desktop file i
 ## Safety
 
 The library never invokes a shell. What it can run is one of four things: the OS's
-registered handler, started by the OS's own launcher (`open -a`,
-`ShellExecuteExW`); an XDG desktop entry's `Exec`, expanded as the Desktop Entry
+registered handler, started by the OS launcher or its registered Windows URL
+command; an XDG desktop entry's `Exec`, expanded as the Desktop Entry
 specification says; a command compiled into your program with `List`; or
 `$VISUAL`/`$EDITOR`. (An installed desktop entry's `Exec` can itself name a
 shell, such as `sh -c`; that is the entry's own choice, and field-code rules
@@ -212,8 +237,10 @@ cannot make it safe.)
   code is the program itself; such an entry is not listed at all.
 - **Windows** offers only `.exe` programs from `OpenWithList`, and only those
   whose `Applications\<exe>` class registers the verb. A ProgID's or a
-  program's registered command is run by the shell through `ShellExecuteExW`,
-  never rebuilt by the library.
+  program's registered **file** command runs through `ShellExecuteExW`. For
+  a URL, `system` uses `ShellExecuteExW` and a selected ProgID uses its
+  registered executable. The command is split before the whole URL argument
+  is substituted. Windows process quoting preserves the argument boundaries.
 - **GUI children** are started with no input and their output discarded, and
   reaped in the background. On Unix they get a session of their own, so closing
   the terminal does not end them. On Windows a new process group keeps Ctrl+C
@@ -243,15 +270,16 @@ in the default file manager.
 machine; the code is also the shortest complete use of the library:
 
 ```sh
-ntopen [list|open|edit] FILE [--app ID] [--json] [--text]
+ntopen [list|open|edit] FILE|URL [--app ID] [--json] [--text]
 ```
 
 ![ntopen listing the apps for a PNG, a Markdown file and a PDF on a Mac](docs/media/ntopen.gif)
 
-`list` (the default) prints the Open and Edit choices, the one that would be used
+`list` (the default) prints the Open choices and, for files, the Edit choices, the one that would be used
 marked `*`, or with `--json` an array of `{verb, id, name, default, terminal}`.
 `open` and `edit` launch the default or `--app ID`; a terminal editor runs
-attached to your terminal. `--text` says the file is text, which is otherwise
+attached to your terminal. An argument with a scheme is a URL. Windows drive
+paths are recognized as paths. `--text` says the file is text, which is otherwise
 guessed from its start. Exit status: 0 done, 1 failed, 2 no default editor (the
 choices are printed, run again with `--app`).
 
@@ -295,6 +323,8 @@ native source is the system's, with QuickTime Player hidden from editing images,
 then `$VISUAL`/`$EDITOR` and the common terminal editors. With `-pretend` (and
 always in the browser) the apps come from a table in `pretend.go`, behind the
 same `Layered` correction, and the status line says what would have opened.
+Highlight `example.com.url` in the pretend home and press Alt+Enter to choose
+a browser for the link.
 
 ## Developing
 

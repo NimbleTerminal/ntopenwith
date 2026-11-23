@@ -14,8 +14,9 @@ import (
 // nothing.
 type other struct{}
 
-func (other) Apps(context.Context, ntopenwith.Target, ntopenwith.Verb) ([]ntopenwith.App, error) {
-	return nil, nil
+func (other) Apps(_ context.Context, t ntopenwith.Target, _ ntopenwith.Verb) ([]ntopenwith.App, error) {
+	_, err := t.Normalize()
+	return nil, err
 }
 
 func (other) Launch(context.Context, ntopenwith.Target, ntopenwith.Verb, ntopenwith.App) (*exec.Cmd, error) {

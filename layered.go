@@ -155,6 +155,10 @@ func (l *layered) Canonical(id string) string {
 }
 
 func (l *layered) Apps(ctx context.Context, t Target, v Verb) ([]App, error) {
+	t, err := t.Normalize()
+	if err != nil || (t.URL != "" && v != Open) {
+		return nil, err
+	}
 	var (
 		apps         []App
 		errs         []error
@@ -240,6 +244,13 @@ func (l *layered) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.
 	// An incoming App's source is never trusted: it may come from another
 	// Layered, or from before a correction. Only what this Layered offers now
 	// is launched, through the source it recorded for that row.
+	t, err := t.Normalize()
+	if err != nil {
+		return nil, err
+	}
+	if t.URL != "" && v != Open {
+		return nil, ErrUnsupported
+	}
 	id := l.Canonical(app.ID)
 	apps, err := l.Apps(ctx, t, v)
 	if err != nil {

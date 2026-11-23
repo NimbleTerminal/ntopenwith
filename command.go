@@ -19,25 +19,30 @@ const placeholder = "{}"
 // of NUL bytes. argv is not modified. Callers validate the path with
 // [CheckPath] first.
 func Command(argv []string, path string) ([]string, error) {
-	if len(argv) == 0 || argv[0] == "" || strings.Contains(argv[0], placeholder) {
-		return nil, errors.New("invalid command: no program")
-	}
 	if !filepath.IsAbs(path) || strings.ContainsRune(path, 0) {
 		return nil, errors.New("invalid path: must be absolute and free of NUL bytes")
+	}
+	return substitute(argv, path)
+}
+
+// substitute inserts a validated path or URL only at argument boundaries.
+func substitute(argv []string, value string) ([]string, error) {
+	if len(argv) == 0 || argv[0] == "" || strings.Contains(argv[0], placeholder) {
+		return nil, errors.New("invalid command: no program")
 	}
 	out := make([]string, 0, len(argv)+1)
 	out = append(out, argv[0])
 	found := false
 	for _, arg := range argv[1:] {
 		if arg == placeholder {
-			arg, found = path, true
+			arg, found = value, true
 		} else if strings.Contains(arg, placeholder) {
 			return nil, errors.New("invalid command: {} must be a whole argument")
 		}
 		out = append(out, arg)
 	}
 	if !found {
-		out = append(out, path)
+		out = append(out, value)
 	}
 	return out, nil
 }

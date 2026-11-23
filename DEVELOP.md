@@ -38,6 +38,10 @@ on Ubuntu.
   under `internal/xdg/testdata`: `mimeapps.list` precedence, removed associations,
   `Exec` field codes and quoting, `TryExec`, `Terminal=true`, MIME aliases and
   parent-type inheritance (ordering, defaults, cycles and traversal bounds).
+- **URL targets.** Tests cover scheme-based defaults, hidden and ranked apps,
+  URL-only XDG entries and substitution into registry command templates.
+  Windows CI also passes a URL with quotes and metacharacters to a real test
+  subprocess and checks its argv.
 - **Resolver tables** cover every row of "Choosing and launching" in the README,
   including the binary file with only `$EDITOR` set, which must not use it.
 - **Launch tests** use a `List` app that is a test helper binary recording its
@@ -64,6 +68,8 @@ and ask it:
 task build
 bin/ntopen list some.png
 bin/ntopen list --json some.txt
+bin/ntopen list https://example.com/
+bin/ntopen open https://example.com/ --app mac:com.google.Chrome
 ```
 
 On Linux, `XDG_DATA_HOME`, `XDG_DATA_DIRS`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS`
@@ -97,7 +103,7 @@ task clean-wasm-site
 `web/index.html`, `site.js` and `site.css` are the page; everything else in
 `web/` is generated and ignored by git. `smoke-demo.mjs` runs the real
 `choose.wasm` under Node through booba's bridge (no browser): it types, opens
-a file, uses the "Open with" chooser, Tabs to "Edit with" and back, saves a
+a link in the browser chooser, opens a file, uses the "Open with" chooser, Tabs to "Edit with" and back, saves a
 default, resizes and quits. The
 terminal is sent only what changed on screen, so it checks for text that is
 new at each step. `.github/workflows/pages.yml` runs `task ci` and `task ci-site` on `main` and
@@ -116,6 +122,9 @@ keep in mind:
   is what separates Open from Edit. Their replacements in NSWorkspace take none.
   They sit behind one small interface (`launchservices.Services`) so they can be
   replaced.
+- File paths use `CFURLCreateFromFileSystemRepresentation`. Addresses use
+  `CFURLCreateWithString` and `kLSRolesAll`. The Darwin integration tests
+  query the installed HTTPS handlers and their default.
 - Core Foundation objects that a `Copy` function returns are owned by the caller:
   release them (`CFRelease`) on every path, including errors.
 - `internal/launchservices/ls.go` builds on every OS (the types and the
@@ -137,8 +146,16 @@ program (`win:app:<exe>`, a bare `*.exe` name) is listed only when its class,
 `HKCR\Applications\<exe>`, registers `shell\open\command` (for Edit,
 `shell\edit\command`): that is where GUI programs register, not the `PATH`.
 It is launched with `ShellExecuteExW` and `SEE_MASK_CLASSNAME` on that class, so
-Windows runs the command the program registered; the library builds no command
-line and never starts the program itself, so a batch file cannot be reached.
+Windows runs the registered file command.
+
+For URL targets, the per-user default comes from
+`HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\<scheme>\UserChoice`.
+The user and machine `Software\RegisteredApplications` keys point to the
+capabilities keys whose `URLAssociations` values name the candidate ProgIDs.
+A selected ProgID's `shell\open\command` is split with `CommandLineToArgvW`
+before replacing a single whole `%1`, `%L` or `%u` argument. Go's `os/exec`
+quotes the arguments for CreateProcess. The `system` entry passes the address
+directly to `ShellExecuteExW`.
 
 Handler names try `AssocQueryStringW` with `ASSOCF_INIT_IGNOREUNKNOWN`, then the
 class's `Application\ApplicationName` (resolving indirect strings through

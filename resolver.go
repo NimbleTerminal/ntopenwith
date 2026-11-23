@@ -88,6 +88,10 @@ func (r *Resolver) snapshot(t Target, v Verb) (saved string, hidden []string) {
 // a target that is not text, then puts terminal apps last, keeping the order
 // otherwise.
 func (r *Resolver) visible(ctx context.Context, t Target, v Verb, hidden []string) ([]App, error) {
+	t, err := t.Normalize()
+	if err != nil || (t.URL != "" && v != Open) {
+		return nil, err
+	}
 	all, err := r.src.Apps(ctx, t, v)
 	if err != nil {
 		return nil, err
@@ -153,6 +157,12 @@ func (r *Resolver) Resolve(ctx context.Context, t Target, v Verb) (Choice, error
 		return Choice{App: app, Fallback: fallback}, nil
 	}
 	name := filepath.Base(t.Path)
+	if t.URL != "" {
+		name = t.URL
+		if v != Open {
+			return Choice{}, ErrUnsupported
+		}
+	}
 	if v == Edit && len(apps) == 0 {
 		return Choice{}, fmt.Errorf("%s: %w", name, ErrNoEditor)
 	}
@@ -175,7 +185,8 @@ func (r *Resolver) Choices(ctx context.Context, t Target, v Verb) ([]App, error)
 }
 
 // AllApps lists every app offered for any of the types, which map a kind to
-// an extension, for either verb, whether or not the file is text. Each app
+// an extension (such as ".txt") or a representative URL. Files are queried
+// for both verbs and with and without Text. URLs are queried for Open. Each app
 // appears once, sorted by name without regard to case.
 // Hidden apps are included, so that they can be shown again; the system
 // handler and the terminal editor are left out. Default is not set.
@@ -183,9 +194,24 @@ func (r *Resolver) AllApps(ctx context.Context, types map[string]string) ([]App,
 	var out []App
 	seen := map[string]bool{SystemID: true, TerminalEditorID: true}
 	for _, kind := range slices.Sorted(maps.Keys(types)) {
-		for _, text := range []bool{false, true} {
-			t := Target{Kind: kind, Ext: types[kind], Text: text}
+		sample := types[kind]
+		file := Target{Path: "sample" + sample, Ext: sample, Kind: kind}
+		targets := []Target{file}
+		if !strings.HasPrefix(sample, ".") && strings.Contains(sample, ":") {
+			t, err := (Target{URL: sample, Kind: kind}).Normalize()
+			if err != nil {
+				return nil, err
+			}
+			targets = []Target{t}
+		} else {
+			file.Text = true
+			targets = append(targets, file)
+		}
+		for _, t := range targets {
 			for _, v := range []Verb{Open, Edit} {
+				if t.URL != "" && v == Edit {
+					continue
+				}
 				apps, err := r.src.Apps(ctx, t, v)
 				if err != nil {
 					return nil, err
@@ -213,6 +239,10 @@ func (r *Resolver) AllApps(ctx context.Context, types map[string]string) ([]App,
 // handler (with Open) clears the choice. Any other app must be among
 // [Resolver.Choices], else the error is [ErrNotOffered].
 func (r *Resolver) SetDefault(ctx context.Context, t Target, v Verb, id string) error {
+	t, err := t.Normalize()
+	if err != nil {
+		return err
+	}
 	key := t.Key()
 	if !validPreferenceString(key) {
 		return errors.New("the file has no type to save a default for")
@@ -277,18 +307,27 @@ func (r *Resolver) hiddenLocked(id string) bool {
 	return slices.ContainsFunc(r.prefs.Hidden, func(h string) bool { return r.canonical(h) == id })
 }
 
-// Launch checks t's path and starts app on it through the source. A terminal
+// Launch checks the path or URL and starts app on it through the source. A terminal
 // app comes back as an unstarted command. The terminal editor never edits a
 // target that is not Text, whatever the source offers: that is
 // [ErrNotOffered].
 func (r *Resolver) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd, error) {
-	if v == Edit && !t.Text && r.canonical(app.ID) == TerminalEditorID {
-		return nil, ErrNotOffered
-	}
-	path, err := CheckPath(t.Path, t.Directory)
+	t, err := t.Normalize()
 	if err != nil {
 		return nil, err
 	}
-	t.Path = path
+	if t.URL != "" && v != Open {
+		return nil, ErrUnsupported
+	}
+	if v == Edit && !t.Text && r.canonical(app.ID) == TerminalEditorID {
+		return nil, ErrNotOffered
+	}
+	if t.Path != "" {
+		path, err := CheckPath(t.Path, t.Directory)
+		if err != nil {
+			return nil, err
+		}
+		t.Path = path
+	}
 	return r.src.Launch(ctx, t, v, app)
 }

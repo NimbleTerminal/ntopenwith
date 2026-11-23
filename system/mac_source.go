@@ -32,7 +32,10 @@ type macChoice struct {
 // Launch Services honors a per-file "Open with" choice, so a file's listing
 // is its own; only a question about a type alone is shared by type.
 func macKey(t ntopenwith.Target) string {
-	if t.Path != "" {
+	if t.URL != "" {
+		return "url:" + t.URL
+	}
+	if t.Ext == "" {
 		return "path:" + t.Path
 	}
 	return t.Type()
@@ -51,7 +54,7 @@ func (s *macSource) offer(t ntopenwith.Target, v ntopenwith.Verb) ([]macChoice, 
 	default:
 		return nil, nil
 	}
-	if t.Directory {
+	if t.Directory && t.URL == "" {
 		// A folder opens in the Finder; nothing edits one.
 		if v == ntopenwith.Open {
 			return []macChoice{system}, nil
@@ -59,27 +62,23 @@ func (s *macSource) offer(t ntopenwith.Target, v ntopenwith.Verb) ([]macChoice, 
 		return nil, nil
 	}
 
-	var (
-		def     launchservices.Bundle
-		hasDef  bool
-		bundles []launchservices.Bundle
-		err     error
-	)
-	if t.Ext != "" {
-		if def, hasDef, err = s.ls.DefaultForType(t.Type(), role); err != nil {
-			return nil, err
-		}
-		bundles, err = s.ls.ForType(t.Type(), role)
-	} else {
-		if def, hasDef, err = s.ls.DefaultForFile(t.Path, role); err != nil {
-			return nil, err
-		}
-		bundles, err = s.ls.ForFile(t.Path, role)
+	value, defaultFor, list := t.Path, s.ls.DefaultForFile, s.ls.ForFile
+	switch {
+	case t.URL != "":
+		role = launchservices.All
+		value, defaultFor, list = t.URL, s.ls.DefaultForURL, s.ls.ForURL
+	case t.Ext != "":
+		value, defaultFor, list = t.Type(), s.ls.DefaultForType, s.ls.ForType
 	}
+	def, hasDef, err := defaultFor(value, role)
 	if err != nil {
 		return nil, err
 	}
-	hasDef = hasDef && def.ID != ""
+	bundles, err := list(value, role)
+	if err != nil {
+		return nil, err
+	}
+	hasDef = hasDef && def.ID != "" && def.Path != ""
 
 	var out []macChoice
 	seen := map[string]bool{}
@@ -112,6 +111,10 @@ func (s *macSource) Apps(ctx context.Context, t ntopenwith.Target, v ntopenwith.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	t, err := t.Normalize()
+	if err != nil || (t.URL != "" && v != ntopenwith.Open) {
+		return nil, err
+	}
 	key := macKey(t)
 	if t.Directory {
 		key = "folder"
@@ -138,11 +141,13 @@ func (s *macSource) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwit
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	path, err := ntopenwith.CheckPath(t.Path, t.Directory)
+	arg, err := t.LaunchArgument(v)
 	if err != nil {
 		return nil, err
 	}
-	t.Path = path
+	if t.Path != "" {
+		t.Path = arg
+	}
 
 	// Ask again rather than trust a listing that may be old: the app must be
 	// offered now, for this file and verb.
@@ -158,7 +163,10 @@ func (s *macSource) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwit
 		return nil, err
 	}
 	if app.ID == ntopenwith.SystemID {
-		return nil, start([]string{"open", path})
+		return nil, start([]string{"open", arg})
 	}
-	return nil, start([]string{"open", "-a", offered[i].bundle.Path, path})
+	if t.URL != "" {
+		return nil, start([]string{"open", "-b", offered[i].bundle.ID, arg})
+	}
+	return nil, start([]string{"open", "-a", offered[i].bundle.Path, arg})
 }

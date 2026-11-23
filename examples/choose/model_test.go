@@ -418,3 +418,19 @@ func TestTabKeepsTheChooserWhenNothingCanEdit(t *testing.T) {
 	}
 	d.status("Folders cannot be edited")
 }
+
+func TestPretendURL(t *testing.T) {
+	d := pretendDriver(t, ntopenwith.Preferences{})
+	d.highlight("example.com.url")
+	d.press("alt+enter")
+	c := d.chooser()
+	if c.target.URL != "https://example.com/" || c.target.Path != "" || !slices.Equal(names(c.apps), []string{"Safari", "System default", "Firefox", "Google Chrome"}) || !c.apps[0].Default {
+		t.Fatalf("chooser = %+v", c)
+	}
+	d.moveTo("Firefox")
+	d.press("d", "esc", "enter")
+	d.status("Would open https://example.com/ with Firefox")
+	if p := d.m.resolver.Preferences(); p.Default(ntopenwith.Open, "https") != "mac:org.mozilla.firefox" {
+		t.Fatalf("preferences = %+v", p)
+	}
+}

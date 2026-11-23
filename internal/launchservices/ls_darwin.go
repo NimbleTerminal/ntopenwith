@@ -32,6 +32,8 @@ const (
 // lib holds the C functions. CF types are uintptr, CFIndex is int, Boolean
 // is uint8.
 type lib struct {
+	urlStringAddingPercentEscapes         func(alloc, str, leave, escape uintptr, encoding uint32) uintptr
+	urlCreateWithString                   func(alloc, str, base uintptr) uintptr
 	urlCreateFromFileSystemRepresentation func(alloc uintptr, buf []byte, n int, isDir uint8) uintptr
 	urlGetFileSystemRepresentation        func(url uintptr, resolve uint8, buf []byte, n int) uint8
 	arrayGetCount                         func(a uintptr) int
@@ -85,6 +87,8 @@ func load() (*lib, error) {
 		fptr   any
 	}{
 		{cf, "CFURLCreateFromFileSystemRepresentation", &l.urlCreateFromFileSystemRepresentation},
+		{cf, "CFURLCreateStringByAddingPercentEscapes", &l.urlStringAddingPercentEscapes},
+		{cf, "CFURLCreateWithString", &l.urlCreateWithString},
 		{cf, "CFURLGetFileSystemRepresentation", &l.urlGetFileSystemRepresentation},
 		{cf, "CFArrayGetCount", &l.arrayGetCount},
 		{cf, "CFArrayGetValueAtIndex", &l.arrayGetValueAtIndex},
@@ -252,6 +256,47 @@ func (l *lib) uti(ext string) (uintptr, error) {
 	return uti, nil
 }
 
+func (l *lib) addressURL(address string) (uintptr, error) {
+	str, err := l.cfString(address)
+	if err != nil {
+		return 0, err
+	}
+	defer l.release(str)
+	if url := l.urlCreateWithString(0, str, 0); url != 0 {
+		return url, nil
+	}
+	// CFURL requires escapes for punctuation such as | in a query. Escape
+	// only the lookup string. The caller passes the original address to open.
+	escaped := l.urlStringAddingPercentEscapes(0, str, 0, 0, encodingUTF8)
+	if escaped == 0 {
+		return 0, errors.New("launchservices: cannot escape address")
+	}
+	defer l.release(escaped)
+	url := l.urlCreateWithString(0, escaped, 0)
+	if url == 0 {
+		return 0, errors.New("launchservices: cannot make a URL from address")
+	}
+	return url, nil
+}
+
+func (l *lib) ForURL(address string, r Role) ([]Bundle, error) {
+	url, err := l.addressURL(address)
+	if err != nil {
+		return nil, err
+	}
+	defer l.release(url)
+	return l.bundlesAt(l.copyApplicationURLsForURL(url, uint32(r))), nil
+}
+
+func (l *lib) DefaultForURL(address string, r Role) (Bundle, bool, error) {
+	url, err := l.addressURL(address)
+	if err != nil {
+		return Bundle{}, false, err
+	}
+	defer l.release(url)
+	return l.defaultForURL(url, r)
+}
+
 func (l *lib) ForFile(path string, r Role) ([]Bundle, error) {
 	url, err := l.fileURL(path)
 	if err != nil {
@@ -267,6 +312,10 @@ func (l *lib) DefaultForFile(path string, r Role) (Bundle, bool, error) {
 		return Bundle{}, false, err
 	}
 	defer l.release(url)
+	return l.defaultForURL(url, r)
+}
+
+func (l *lib) defaultForURL(url uintptr, r Role) (Bundle, bool, error) {
 	var cfErr uintptr
 	app := l.copyDefaultApplicationURLForURL(url, uint32(r), &cfErr)
 	if cfErr != 0 {

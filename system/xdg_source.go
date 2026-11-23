@@ -82,10 +82,17 @@ func launchable(e xdg.Entry) bool {
 
 // offer lists what ix offers for t and v, in the order to show.
 func offer(ix *xdg.Index, t ntopenwith.Target, v ntopenwith.Verb) []choice {
-	mime := mimeOf(ix, t)
-	def, hasDef := ix.Default(mime)
-	hasDef = hasDef && launchable(def)
-	handlers := slices.DeleteFunc(ix.Handlers(mime), func(e xdg.Entry) bool { return !launchable(e) })
+	var handlers []xdg.Entry
+	var def xdg.Entry
+	var hasDef bool
+	if t.URL != "" {
+		handlers, def, hasDef = ix.SchemeHandlers(t.Type())
+	} else {
+		mime := mimeOf(ix, t)
+		def, hasDef = ix.Default(mime)
+		hasDef = hasDef && launchable(def)
+		handlers = slices.DeleteFunc(ix.Handlers(mime), func(e xdg.Entry) bool { return !launchable(e) })
+	}
 
 	entry := func(e xdg.Entry) choice {
 		return choice{
@@ -128,13 +135,23 @@ func (s *xdgSource) Apps(ctx context.Context, t ntopenwith.Target, v ntopenwith.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	t, err := t.Normalize()
+	if err != nil || (t.URL != "" && v != ntopenwith.Open) {
+		return nil, err
+	}
 	ix, gen, err := s.cachedIndex()
 	if err != nil {
 		return nil, err
 	}
 	// A Refresh after the index was read must not be undone by storing a
 	// listing built from it.
-	return s.listings.getSince(gen, mimeOf(ix, t), v, func() ([]ntopenwith.App, error) {
+	var key string
+	if t.URL != "" {
+		key = "url:" + t.Type()
+	} else {
+		key = mimeOf(ix, t)
+	}
+	return s.listings.getSince(gen, key, v, func() ([]ntopenwith.App, error) {
 		// Never a partial list: a caller that gave up gets the error and
 		// nothing is kept.
 		if err := ctx.Err(); err != nil {
@@ -152,11 +169,13 @@ func (s *xdgSource) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwit
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	path, err := ntopenwith.CheckPath(t.Path, t.Directory)
+	arg, err := t.LaunchArgument(v)
 	if err != nil {
 		return nil, err
 	}
-	t.Path = path
+	if t.Path != "" {
+		t.Path = arg
+	}
 
 	// Read the files again rather than trust a listing that may be old: the
 	// app must be offered now, for this file and verb.
@@ -171,9 +190,13 @@ func (s *xdgSource) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwit
 	}
 	c := offered[i]
 	if c.app.ID == ntopenwith.SystemID {
-		return nil, start([]string{"xdg-open", path})
+		return nil, start([]string{"xdg-open", arg})
 	}
-	argv, err := xdg.ExpandExec(c.entry, path)
+	expand := xdg.ExpandExec
+	if t.URL != "" {
+		expand = xdg.ExpandURL
+	}
+	argv, err := expand(c.entry, arg)
 	if err != nil {
 		return nil, err
 	}

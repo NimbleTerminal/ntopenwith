@@ -1,7 +1,7 @@
 // ntopen tries ntopenwith on this machine: it lists the apps that can open or
 // edit a file, and opens or edits it with one.
 //
-//	ntopen [list|open|edit] FILE [--app ID] [--json] [--text]
+//	ntopen [list|open|edit] FILE|URL [--app ID] [--json] [--text]
 //
 // With no command it lists. The apps come from the operating system, then the
 // terminal editors: $VISUAL or $EDITOR, and the common ones found on the PATH.
@@ -9,6 +9,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -41,10 +44,10 @@ const (
 	exitChoose = 2
 )
 
-const usage = `usage: ntopen [list|open|edit] FILE [--app ID] [--json] [--text]
+const usage = `usage: ntopen [list|open|edit] FILE|URL [--app ID] [--json] [--text]
 
-  list   show the apps that can open and edit FILE; * marks the one used by default
-  open   open FILE with the default app, or with --app ID
+  list   show the apps for a file or URL; * marks the one used by default
+  open   open a file or URL with the default app, or with --app ID
   edit   edit FILE with the default editor, or with --app ID
 
   --app ID  use the app with this ID (see list)
@@ -98,18 +101,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitFailed
 	}
 
-	path, err := ntopenwith.CheckPath(files[0], false)
+	target, err := parseTarget(files[0], *asText)
 	if err != nil {
 		fmt.Fprintf(stderr, "ntopen: %v\n", err)
 		return exitFailed
 	}
-	target := ntopenwith.Target{Path: path, Text: *asText || looksLikeText(path)}
+
 	r := ntopenwith.NewResolver(source(), ntopenwith.Preferences{})
 	ctx := context.Background()
 
 	if command == "list" {
 		var all []entry
-		for _, verb := range []ntopenwith.Verb{ntopenwith.Open, ntopenwith.Edit} {
+		verbs := []ntopenwith.Verb{ntopenwith.Open}
+		if target.URL == "" {
+			verbs = append(verbs, ntopenwith.Edit)
+		}
+		for _, verb := range verbs {
 			apps, err := r.Choices(ctx, target, verb)
 			if err != nil {
 				fmt.Fprintf(stderr, "ntopen: %v\n", err)
@@ -117,7 +124,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			}
 			all = append(all, entries(verb, apps)...)
 		}
-		return printList(stdout, stderr, []ntopenwith.Verb{ntopenwith.Open, ntopenwith.Edit}, all, *asJSON)
+		return printList(stdout, stderr, verbs, all, *asJSON)
 	}
 
 	verb := ntopenwith.Open
@@ -169,9 +176,24 @@ func run(args []string, stdout, stderr io.Writer) int {
 		out, _ := json.Marshal(entries(verb, []ntopenwith.App{app})[0])
 		fmt.Fprintf(stdout, "%s\n", out)
 	} else {
-		fmt.Fprintf(stdout, "%s %s with %s (%s)\n", map[ntopenwith.Verb]string{ntopenwith.Open: "opened", ntopenwith.Edit: "editing"}[verb], target.Path, clean(app.Name), clean(app.ID))
+		fmt.Fprintf(stdout, "%s %s with %s (%s)\n", map[ntopenwith.Verb]string{ntopenwith.Open: "opened", ntopenwith.Edit: "editing"}[verb], clean(cmp.Or(target.URL, target.Path)), clean(app.Name), clean(app.ID))
 	}
 	return exitOK
+}
+
+// A drive prefix on Windows belongs to a path. Otherwise an initial scheme
+// identifies an address, including an address that fails validation.
+var schemePrefix = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
+
+func parseTarget(s string, text bool) (ntopenwith.Target, error) {
+	if filepath.VolumeName(s) == "" && schemePrefix.MatchString(s) {
+		return (ntopenwith.Target{URL: s}).Normalize()
+	}
+	path, err := ntopenwith.CheckPath(s, false)
+	if err != nil {
+		return ntopenwith.Target{}, err
+	}
+	return ntopenwith.Target{Path: path, Text: text || looksLikeText(path)}, nil
 }
 
 // entries describes apps for printing.

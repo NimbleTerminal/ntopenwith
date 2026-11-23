@@ -33,6 +33,15 @@ import (
 // hands its argument to an interpreter (such as sh -c %f) is the desktop
 // file's own choice, and field-code rules cannot make it safe.
 func ExpandExec(e Entry, path string) ([]string, error) {
+	return expandExec(e, path, false)
+}
+
+// ExpandURL expands Exec for an address. Only URL codes can receive it.
+func ExpandURL(e Entry, address string) ([]string, error) {
+	return expandExec(e, address, true)
+}
+
+func expandExec(e Entry, path string, isURL bool) ([]string, error) {
 	if path == "" {
 		return nil, errors.New("xdg: no file to open")
 	}
@@ -43,7 +52,7 @@ func ExpandExec(e Entry, path string) ([]string, error) {
 	var argv []string
 	files := 0
 	for i, w := range words {
-		args, n, err := expandWord(e, w, path, i == 0, files > 0)
+		args, n, err := expandWord(e, w, path, i == 0, files > 0, isURL)
 		if err != nil {
 			return nil, fmt.Errorf("xdg: %s: %w", e.ID, err)
 		}
@@ -120,7 +129,7 @@ func splitExec(s string) ([]execWord, error) {
 // expandWord replaces the field codes in one argument and counts the file
 // codes it held. program is true for the first argument, which no code may
 // make, and haveFile that an earlier argument held a file code.
-func expandWord(e Entry, w execWord, path string, program, haveFile bool) (args []string, files int, err error) {
+func expandWord(e Entry, w execWord, path string, program, haveFile, isURL bool) (args []string, files int, err error) {
 	text := w.text
 	if text == "%i" && !program {
 		if e.Icon == "" {
@@ -152,6 +161,12 @@ func expandWord(e Entry, w execWord, path string, program, haveFile bool) (args 
 		}
 		switch code {
 		case 'f', 'F', 'u', 'U':
+			if isURL && (code == 'f' || code == 'F') {
+				return nil, 0, errors.New("the Exec line accepts files only")
+			}
+			if isURL && text != "%"+string(code) {
+				return nil, 0, errors.New("URL code must be a whole argument")
+			}
 			if w.hasQuote {
 				return nil, 0, fmt.Errorf("the Exec line has %%%c in a quoted argument", code)
 			}

@@ -337,3 +337,39 @@ func TestRefusedDefaultLeavesTheSystemDefault(t *testing.T) {
 		t.Fatalf("apps = %+v, want the system default first and marked, and no quoted.desktop", apps)
 	}
 }
+
+func checkURLEdit(t *testing.T, src ntopenwith.Source, target ntopenwith.Target) {
+	t.Helper()
+	if apps, err := src.Apps(t.Context(), target, ntopenwith.Edit); err != nil || len(apps) != 0 {
+		t.Fatalf("Edit = %v, %v", apps, err)
+	}
+	if _, err := src.Launch(t.Context(), target, ntopenwith.Edit, ntopenwith.App{ID: "system"}); !errors.Is(err, ntopenwith.ErrUnsupported) {
+		t.Fatalf("Edit launch = %v", err)
+	}
+}
+
+func TestXDGURL(t *testing.T) {
+	src, dir, _ := fixture(t, "[Default Applications]\nx-scheme-handler/https=files.desktop;many.desktop;\n[Added Associations]\nx-scheme-handler/https=paint.desktop;\n")
+	for name, code := range map[string]string{"files": "%F", "file": "%f", "one": "%u", "many": "%U"} {
+		body := "[Desktop Entry]\nType=Application\nName=Browser\nExec=browser --new " + code + "\nMimeType=x-scheme-handler/https;\nCategories=Graphics;\n"
+		if err := os.WriteFile(filepath.Join(dir, name+".desktop"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	target := ntopenwith.Target{URL: "HTTPS://example.com/?x=|^%25&y=1", Kind: "web"}
+	apps, err := src.Apps(t.Context(), target, ntopenwith.Open)
+	if err != nil || !reflect.DeepEqual(ids(apps), []string{"xdg:many.desktop", "system", "xdg:one.desktop"}) || !apps[0].Default {
+		t.Fatalf("Apps = %v, %v", apps, err)
+	}
+	started := capture(t)
+	for _, app := range apps {
+		if _, err := src.Launch(t.Context(), target, ntopenwith.Open, app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	browser := []string{"browser", "--new", target.URL}
+	if want := [][]string{browser, {"xdg-open", target.URL}, browser}; !reflect.DeepEqual(*started, want) {
+		t.Fatalf("started %q", *started)
+	}
+	checkURLEdit(t, src, target)
+}

@@ -126,9 +126,9 @@ func TestListKindsIgnoreCase(t *testing.T) {
 		target Target
 	}{
 		{".PNG", Target{Path: "/x/a.png"}},
-		{".png", Target{Ext: ".PNG"}},
-		{"IMAGE/*", Target{Kind: "image/*"}},
-		{"image/*", Target{Kind: "IMAGE/*"}},
+		{".png", Target{Path: "sample", Ext: ".PNG"}},
+		{"IMAGE/*", Target{Path: "sample", Kind: "image/*"}},
+		{"image/*", Target{Path: "sample", Kind: "IMAGE/*"}},
 	} {
 		src := List(ListApp{ID: "v", Verbs: []Verb{Open}, Kinds: []string{tt.kind}, Command: []string{"viewer"}})
 		apps, err := src.Apps(context.Background(), tt.target, Open)

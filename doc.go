@@ -1,7 +1,7 @@
-// Package ntopenwith lists the apps that can open or edit a file, remembers
+// Package ntopenwith lists the apps that can open a URL or open or edit a file, remembers
 // which one a person prefers, and launches it without a shell.
 //
-// A [Target] names a file (or a folder) and a [Verb] says what to do
+// A [Target] names a file, folder or URL and a [Verb] says what to do
 // with it. Apps come from three kinds of [Source]: the operating system's own
 // registry of handlers (the System source), a fixed list the program compiles
 // in (the List source), and the terminal editor named by $VISUAL or $EDITOR.

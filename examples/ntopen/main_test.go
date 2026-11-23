@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"os"
@@ -26,7 +27,7 @@ func (f *fake) Apps(_ context.Context, t ntopenwith.Target, v ntopenwith.Verb) (
 }
 
 func (f *fake) Launch(_ context.Context, t ntopenwith.Target, v ntopenwith.Verb, app ntopenwith.App) (*exec.Cmd, error) {
-	f.launched = append(f.launched, string(v)+" "+app.ID+" "+t.Path)
+	f.launched = append(f.launched, string(v)+" "+app.ID+" "+cmp.Or(t.URL, t.Path))
 	return nil, nil
 }
 
@@ -243,4 +244,27 @@ func mustAbs(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return abs
+}
+
+func TestURLCommands(t *testing.T) {
+	f := twoVerbs()
+	use(t, f)
+	const address = "https://example.com/?a=|&b=%25"
+	for _, args := range [][]string{{"list", address}, {"open", address, "--app", "mac:one"}} {
+		var out, errs bytes.Buffer
+		if code := run(args, &out, &errs); code != 0 {
+			t.Fatalf("%s: %s", args, errs.String())
+		}
+		if strings.Contains(out.String(), "edit:") || !strings.Contains(out.String(), "mac:one") {
+			t.Fatalf("output %q", out.String())
+		}
+	}
+	for _, target := range f.targets {
+		if target.URL != address || target.Path != "" || target.Text || target.Kind != "https" {
+			t.Fatalf("target %+v", target)
+		}
+	}
+	if len(f.launched) != 1 || f.launched[0] != "open mac:one "+address {
+		t.Fatalf("launches %v", f.launched)
+	}
 }

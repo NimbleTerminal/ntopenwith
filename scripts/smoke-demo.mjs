@@ -42,6 +42,15 @@ try {
     assert.ok(description.includes(label), `advertised control: ${label}`);
   }
   // Typed text is drawn a key at a time, so wait for it instead of reading it.
+  bubbletea_write('example.com');
+  await settle();
+  bubbletea_write('\x1b\r');
+  const browsers = await expectOutput('Google Chrome');
+  assert.ok(browsers.includes('Safari') && browsers.includes('Firefox'));
+  bubbletea_write('\r');
+  await expectOutput('Would open https://example.com/ with Safari');
+  bubbletea_write('\x1b'); // Clear the file filter.
+  await settle();
   bubbletea_write('Docu');
   await settle();
   bubbletea_write('\r');
@@ -49,7 +58,8 @@ try {
   bubbletea_write('report');
   await settle();
   bubbletea_write('\r');
-  await expectOutput('Would open report.pdf with Preview');
+  // The link launch already drew the shared “Would open ” prefix.
+  await expectOutput('report.pdf with Preview');
   bubbletea_write('\x1b\r'); // Alt+Enter: the "Open with" chooser.
   await expectOutput('Open report.pdf with');
   // Tab: the Edit with list for the same file, then back. Only the words that
@@ -70,7 +80,7 @@ try {
   bubbletea_write('\x03');
   await running;
   assert.equal(exitCode, 0);
-  console.log('Demo: startup, actions, filter, open a folder, open a file, the Open with chooser, Tab to Edit with and back, a saved default, resize, and quit passed');
+  console.log('Demo: startup, actions, filter, choose a browser for a link, open a folder, open a file, the Open with chooser, Tab to Edit with and back, a saved default, resize, and quit passed');
 } finally {
   clearTimeout(timeout);
 }

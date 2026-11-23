@@ -186,3 +186,18 @@ func TestDefault(t *testing.T) {
 		t.Errorf("default for no type = %+v", h)
 	}
 }
+
+func TestURLCommandRequiresDirectExecutableAndWholeArgument(t *testing.T) {
+	reg := &fakeRegistry{keys: map[string][][2]string{`HKCR\Browser.Url\shell\open\command`: {{"", "template"}}}}
+	for _, args := range [][]string{
+		{`C:\Windows\System32\CMD.exe`, "/c", "start", "%1"},
+		{"rundll32.exe", "url.dll,FileProtocolHandler", "%1"},
+		{"browser.cmd", "%1"}, {"%1.exe", "%1"}, {"browser.exe", "--url=%1"},
+		{"browser.exe", "%1", "%L"}, {"browser.exe", "--new"},
+	} {
+		split := func(string) ([]string, error) { return args, nil }
+		if _, ok := URLCommand(reg, "Browser.Url", "custom:address", split); ok {
+			t.Errorf("accepted %q", args)
+		}
+	}
+}
