@@ -20,6 +20,9 @@
   `powershell_ise`).
 * Share the macOS listing cache for addresses by scheme, and drop expired
   listings from the cache on every OS.
+* Add fuzz targets for `Exec` expansion, key files, URL validation, command
+  substitution, editor settings, preferences and Windows URL commands, and
+  `task fuzz` to run them.
 * `List`'s `Launch` reports `ErrNotOffered` for an app it does not offer
   before it checks the path, as it did in v0.1.2.
 * Accept URLs in `ntopen list` and `ntopen open` (an existing file named like

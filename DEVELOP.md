@@ -12,6 +12,7 @@ change must keep, and the README for what it promises.
 ```sh
 task test             # go test ./...
 task test-race        # with the race detector
+task fuzz             # each fuzz target for FUZZTIME (10s)
 task vet
 task cross            # vet/build for windows, linux, darwin, freebsd, js/wasm, CGO off
 task build            # bin/ntopen and bin/choose, the examples
@@ -42,6 +43,14 @@ on Ubuntu.
   URL-only XDG entries and substitution into registry command templates.
   Windows CI also passes a URL with quotes and metacharacters to a real test
   subprocess and checks its argv.
+- **Fuzz targets.** `FuzzExpandExec` and `FuzzKeyFiles` (`internal/xdg`),
+  `FuzzURLCommand` (`internal/winassoc`), and `FuzzNormalizeURL`,
+  `FuzzSubstitute`, `FuzzEditorArgs` and `FuzzLoadPreferences` (root) assert
+  that a path or address lands in one whole argument and never names the
+  program, that an accepted URL is unchanged, and that a loaded preference
+  file saves and loads the same. Their seeds run with the ordinary tests;
+  `task fuzz` (or `task fuzz FUZZTIME=5m`) searches further and is not part of
+  `task ci`. Commit any failing input Go writes under `testdata/fuzz`.
 - **Resolver tables** cover every row of "Choosing and launching" in the README,
   including the binary file with only `$EDITOR` set, which must not use it.
 - **Launch tests** use a `List` app that is a test helper binary recording its

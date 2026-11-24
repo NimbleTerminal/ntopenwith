@@ -109,7 +109,9 @@ CHANGELOG consistent with the code. Written for gloss to move onto
 
 `task ci` before finishing: gofmt, `go mod tidy -diff`, race tests, vet, the
 cross-platform builds without CGO (windows, linux, darwin, freebsd, js/wasm), the
-examples, the notices check, staticcheck; each Go step in both modules. For a
+examples, the notices check, staticcheck; each Go step in both modules. For a change to parsing or to how an argument
+reaches argv (`Exec` expansion, key files, `Normalize`, `substitute`, editor
+settings, preferences, Windows URL commands), also `task fuzz`. For a
 change to the examples or the site, also `task ci-site` (`build-wasm-site`, then
 `check-site`: syntax, assets, and the demo run under Node; CI runs it on Ubuntu
 only). Never commit the generated files in `web/`. If staticcheck fails on a Go toolchain

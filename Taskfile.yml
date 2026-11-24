@@ -62,6 +62,17 @@ tasks:
       - go test -mod=readonly -race ./...
       - go -C examples test -mod=readonly -race ./...
 
+  fuzz:
+    desc: 'Fuzz each target in turn (FUZZTIME each, 10s by default)'
+    vars:
+      FUZZTIME: '{{.FUZZTIME | default "10s"}}'
+    cmds:
+      - for: [FuzzNormalizeURL, FuzzSubstitute, FuzzEditorArgs, FuzzLoadPreferences]
+        cmd: go test -mod=readonly -run '^$' -fuzz '^{{.ITEM}}$' -fuzztime {{.FUZZTIME}} .
+      - for: [FuzzExpandExec, FuzzKeyFiles]
+        cmd: go test -mod=readonly -run '^$' -fuzz '^{{.ITEM}}$' -fuzztime {{.FUZZTIME}} ./internal/xdg
+      - go test -mod=readonly -run '^$' -fuzz '^FuzzURLCommand$' -fuzztime {{.FUZZTIME}} ./internal/winassoc
+
   vet:
     desc: 'Run go vet'
     cmds:
