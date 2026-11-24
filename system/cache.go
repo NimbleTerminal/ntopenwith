@@ -24,8 +24,9 @@ type cacheEntry struct {
 }
 
 // cache keeps recent listings by (type, verb) so a file browser asking again
-// for each row does not query the OS every time. It is safe for concurrent
-// use; the zero value is ready.
+// for each row does not query the OS every time. Expired listings are dropped
+// when a new one is stored. It is safe for concurrent use; the zero value is
+// ready.
 type cache struct {
 	mu      sync.Mutex
 	entries map[cacheKey]cacheEntry
@@ -65,6 +66,12 @@ func (c *cache) lookup(key string, v ntopenwith.Verb, gen *uint64, fill func() (
 	}
 	if c.entries == nil {
 		c.entries = make(map[cacheKey]cacheEntry)
+	}
+	// Drop what has expired, so the map holds only the last lifetime's keys.
+	for old, e := range c.entries {
+		if !now.Before(e.expires) {
+			delete(c.entries, old)
+		}
 	}
 	c.entries[k] = cacheEntry{apps: apps, expires: now.Add(lifetime)}
 	return append([]ntopenwith.App(nil), apps...), nil

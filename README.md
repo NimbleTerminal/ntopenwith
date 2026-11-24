@@ -132,8 +132,9 @@ it nests. A program that wants a fixed list passes only `List(...)`.
 
 Set exactly one of `Target.Path` and `Target.URL`. A URL supports `Open` only.
 The caller decides which schemes to offer. For web links, accept `http` and
-`https`. The library accepts any scheme and checks that the address parses
-and contains no spaces or control characters.
+`https`. The library accepts any scheme of two or more characters and checks that the
+address parses and contains no spaces or control characters. A one-letter
+scheme is refused: `C:\dir\file` is a Windows path and belongs in `Path`.
 
 ```go
 t := ntopenwith.Target{URL: "https://example.com/"}
@@ -144,7 +145,9 @@ cmd, err := r.Launch(ctx, t, ntopenwith.Open, selected)
 
 The lower-case scheme is the default preference key. Set `Kind: "web"` on
 both HTTP and HTTPS targets to share one saved browser. `SetDefault`,
-`SetHidden`, `HideFor`, `Rank` and `ListApp.Kinds` work as they do for files.
+`SetHidden`, `HideFor`, `Rank` and `ListApp.Kinds` work as they do for files,
+except that a `ListApp` with no `Kinds` is offered for files only: list the
+scheme or the kind for an app that opens addresses.
 A settings screen can include `"web": "https://example.com/"` in the map
 passed to `AllApps`. Browser profiles belong to the app and have no separate
 rows. A caller can add a terminal browser with a `Source` or a terminal
@@ -278,7 +281,7 @@ ntopen [list|open|edit] FILE|URL [--app ID] [--json] [--text]
 `list` (the default) prints the Open choices and, for files, the Edit choices, the one that would be used
 marked `*`, or with `--json` an array of `{verb, id, name, default, terminal}`.
 `open` and `edit` launch the default or `--app ID`; a terminal editor runs
-attached to your terminal. An argument with a scheme is a URL. Windows drive
+attached to your terminal. An argument with a scheme is a URL, unless a file of that name exists. Windows drive
 paths are recognized as paths. `--text` says the file is text, which is otherwise
 guessed from its start. Exit status: 0 done, 1 failed, 2 no default editor (the
 choices are printed, run again with `--app`).

@@ -19,7 +19,8 @@ type ListApp struct {
 	// Verbs are the verbs the app is offered for.
 	Verbs []Verb
 	// Kinds are the Target.Kind or Target.Type values the app is offered for;
-	// kinds, extensions and schemes match without regard to case. Empty means all.
+	// kinds, extensions and schemes match without regard to case. Empty means
+	// every file; a URL is offered only to an app that lists its kind or scheme.
 	Kinds []string
 	// Text offers the app only for text targets.
 	Text bool
@@ -73,6 +74,10 @@ func (a *ListApp) offered(t Target, v Verb) bool {
 		return false
 	}
 	if a.Text && (!t.Text || t.URL != "") {
+		return false
+	}
+	// An app listed with no Kinds was written for files: a URL must be named.
+	if t.URL != "" && len(a.Kinds) == 0 {
 		return false
 	}
 	return t.matchesKinds(a.Kinds)
@@ -170,9 +175,12 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 	if runtime.GOOS == "js" {
 		return nil, ErrUnsupported
 	}
-	arg, err := t.LaunchArgument(v)
+	t, err := t.Normalize()
 	if err != nil {
 		return nil, err
+	}
+	if t.URL != "" && v != Open {
+		return nil, ErrUnsupported
 	}
 	var entry *ListApp
 	for i := range l.apps {
@@ -184,6 +192,10 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 	// Launch re-checks everything: an ID launches only if still offered.
 	if entry == nil || !entry.offered(t, v) || !entry.available() {
 		return nil, ErrNotOffered
+	}
+	arg, err := t.LaunchArgument(v)
+	if err != nil {
+		return nil, err
 	}
 	var argv []string
 	if bundle := entry.Bundle; bundle != "" && hostOS == "darwin" {

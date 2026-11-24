@@ -181,13 +181,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return exitOK
 }
 
-// A drive prefix on Windows belongs to a path. Otherwise an initial scheme
-// identifies an address, including an address that fails validation.
+// A drive prefix on Windows belongs to a path, and so does the name of a file
+// that exists. Otherwise an initial scheme identifies an address, including an
+// address that fails validation.
 var schemePrefix = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
 
 func parseTarget(s string, text bool) (ntopenwith.Target, error) {
 	if filepath.VolumeName(s) == "" && schemePrefix.MatchString(s) {
-		return (ntopenwith.Target{URL: s}).Normalize()
+		if _, err := os.Lstat(s); err != nil {
+			return (ntopenwith.Target{URL: s}).Normalize()
+		}
 	}
 	path, err := ntopenwith.CheckPath(s, false)
 	if err != nil {

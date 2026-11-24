@@ -30,9 +30,14 @@ type macChoice struct {
 
 // macKey is the cache key for t. A file is asked about by its path, and
 // Launch Services honors a per-file "Open with" choice, so a file's listing
-// is its own; only a question about a type alone is shared by type.
+// is its own; a target with Ext is asked about by that type and shared by it.
+// An address is shared by its scheme, except a file address, whose answer is
+// the file's.
 func macKey(t ntopenwith.Target) string {
 	if t.URL != "" {
+		if scheme := t.Type(); scheme != "file" {
+			return "url:" + scheme
+		}
 		return "url:" + t.URL
 	}
 	if t.Ext == "" {

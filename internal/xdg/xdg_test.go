@@ -391,3 +391,17 @@ func TestSymlinkedApplicationsFolder(t *testing.T) {
 		t.Fatalf("File = %q, want %q", got[1].File, want)
 	}
 }
+
+func TestExpandURLNeedsAURLCode(t *testing.T) {
+	// An Exec line that names no place for the address cannot take one.
+	for _, exec := range []string{"app --daemon", "app", "app %c"} {
+		if got, err := ExpandURL(Entry{Exec: exec, Name: "App"}, "https://example.com/"); err == nil {
+			t.Errorf("ExpandURL(%q) = %q, want an error", exec, got)
+		}
+	}
+	// A file is still appended when no code names its place.
+	got, err := ExpandExec(Entry{Exec: "app --daemon"}, "/tmp/a.png")
+	if err != nil || !reflect.DeepEqual(got, []string{"app", "--daemon", "/tmp/a.png"}) {
+		t.Fatalf("ExpandExec = %q, %v", got, err)
+	}
+}

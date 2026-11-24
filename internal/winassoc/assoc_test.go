@@ -192,6 +192,10 @@ func TestURLCommandRequiresDirectExecutableAndWholeArgument(t *testing.T) {
 	for _, args := range [][]string{
 		{`C:\Windows\System32\CMD.exe`, "/c", "start", "%1"},
 		{"rundll32.exe", "url.dll,FileProtocolHandler", "%1"},
+		{`C:\Windows\System32\conhost.exe`, "handler.exe", "%1"},
+		{"wsl.exe", "handler", "%1"}, {"bash.exe", "handler", "%1"}, {"sh.exe", "handler", "%1"},
+		{"msiexec.exe", "/i", "%1"}, {"regsvr32.exe", "%1"}, {"wt.exe", "handler.exe", "%1"},
+		{"powershell_ise.exe", "%1"}, {"forfiles.exe", "/c", "%1"},
 		{"browser.cmd", "%1"}, {"%1.exe", "%1"}, {"browser.exe", "--url=%1"},
 		{"browser.exe", "%1", "%L"}, {"browser.exe", "--new"},
 	} {

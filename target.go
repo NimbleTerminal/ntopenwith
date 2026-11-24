@@ -40,6 +40,7 @@ type Target struct {
 
 // Normalize checks that exactly one of Path and URL is set. For a URL it
 // validates the address and fills an empty Kind with the lower-case scheme.
+// A scheme of one letter is refused, since it is how a Windows path begins.
 // File-only fields (Ext, Directory and Text) are cleared for URLs.
 func (t Target) Normalize() (Target, error) {
 	if (t.Path == "") == (t.URL == "") {
@@ -60,6 +61,10 @@ func (t Target) Normalize() (Target, error) {
 	}
 	if u.Scheme == "" {
 		return Target{}, errors.New("URL needs a scheme")
+	}
+	// One letter and a colon is a Windows drive, which belongs in Path.
+	if len(u.Scheme) == 1 {
+		return Target{}, errors.New("URL has a drive letter for a scheme; a file path belongs in Path")
 	}
 	if t.Kind == "" {
 		t.Kind = u.Scheme

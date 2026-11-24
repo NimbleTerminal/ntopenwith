@@ -21,7 +21,7 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   The per-OS logic is in untagged files (`xdg_source.go`, `mac_source.go`,
   `win_source.go`) over small interfaces, so its tests run on every OS; only the
   constructors and the OS calls are build-tagged. `cache.go` keeps listings five
-  seconds.
+  seconds and drops the expired ones when it stores.
 - `internal/xdg`: MIME globs, aliases and subclasses, desktop entries,
   `mimeapps.list`, `Exec` expansion.
   `internal/launchservices`: Launch Services through purego, behind an
@@ -70,11 +70,15 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   launching. URL targets are Open only. Preserve the original URL as one
   argument, validate it and leave scheme policy to the caller. The lower-case
   scheme supplies the type and default kind. File-only fields are ignored.
+  A one-letter scheme is refused as a Windows drive path. A `ListApp` with no
+  `Kinds` is offered for files only.
   Settings can query `AllApps` with an extension or representative URL.
-- macOS uses a string CFURL and all roles for an address. XDG scheme handlers
-  must declare `x-scheme-handler/<scheme>` and accept URL arguments. Windows
-  reads URL UserChoice and RegisteredApplications. Split a selected ProgID's
-  open command before substituting the URL into one whole argument.
+- macOS uses a string CFURL and all roles for an address, cached by scheme
+  (a `file:` address by itself). XDG scheme handlers must declare
+  `x-scheme-handler/<scheme>` and take the address in `%u` or `%U`; it is never
+  appended. Windows reads URL UserChoice and RegisteredApplications. Split a
+  selected ProgID's open command before substituting the URL into one whole
+  argument, and refuse the shells and script hosts in `winassoc`'s list.
 - Paths launched are absolute, cleaned, NUL-free, a regular file (a directory
   only for `Reveal` or a `Directory` target), and passed as one argument.
 - Edit on a non-`Text` target never offers or uses `$VISUAL`/`$EDITOR`.

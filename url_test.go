@@ -2,6 +2,7 @@ package ntopenwith
 
 import (
 	"errors"
+	"runtime"
 	"slices"
 	"testing"
 )
@@ -11,7 +12,7 @@ func TestURLTargets(t *testing.T) {
 	for _, target := range []Target{
 		{}, {Ext: ".txt"}, {Path: "file", URL: "https://example.com"},
 		{URL: "example.com"}, {URL: "https://[bad"}, {URL: "https://example.com/%ZZ"},
-		{URL: "x:a b"}, {URL: "x:a\x00b"}, {URL: "x:a\x7fb"}, {URL: "x:a\u0085b"},
+		{URL: `C:\dir\tool.exe`}, {URL: "c:/dir/tool.exe"}, {URL: "x:a b"}, {URL: "x:a\x00b"}, {URL: "x:a\x7fb"}, {URL: "x:a\u0085b"},
 	} {
 		if _, err := src.Apps(t.Context(), target, Open); err == nil {
 			t.Errorf("Apps accepted %+v", target)
@@ -89,5 +90,30 @@ func TestURLEdit(t *testing.T) {
 	}
 	if _, err := r.Launch(t.Context(), target, Edit, App{ID: "e"}); !errors.Is(err, ErrUnsupported) || len(raw.launched) > 0 {
 		t.Fatalf("Launch = %v, %v", raw.launched, err)
+	}
+}
+
+func TestListOffersAURLOnlyByKind(t *testing.T) {
+	stubLookPath(t, "hexview", "browser")
+	src := List(
+		ListApp{ID: "hexview", Verbs: []Verb{Open}, Command: []string{"hexview"}},
+		ListApp{ID: "scheme", Verbs: []Verb{Open}, Kinds: []string{"https"}, Command: []string{"browser"}, Terminal: true},
+		ListApp{ID: "kind", Verbs: []Verb{Open}, Kinds: []string{"web"}, Command: []string{"browser"}},
+	)
+	target := Target{URL: "https://example.com/", Kind: "web"}
+	apps, err := src.Apps(t.Context(), target, Open)
+	if err != nil || !slices.Equal(ids(apps), []string{"scheme", "kind"}) {
+		t.Fatalf("Apps = %v, %v", apps, err)
+	}
+	if runtime.GOOS == "js" {
+		return
+	}
+	if _, err := src.Launch(t.Context(), target, Open, App{ID: "hexview"}); !errors.Is(err, ErrNotOffered) {
+		t.Fatalf("Launch of a file-only app = %v", err)
+	}
+	// A file still matches an app with no Kinds.
+	apps, err = src.Apps(t.Context(), Target{Path: "/x/a.bin"}, Open)
+	if err != nil || !slices.Equal(ids(apps), []string{"hexview"}) {
+		t.Fatalf("file Apps = %v, %v", apps, err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -368,5 +369,19 @@ func TestListBundleAndCommandOnDarwin(t *testing.T) {
 	hostOS = "linux"
 	if apps, _ := src.Apps(ctx, tgt, Open); len(apps) != 1 {
 		t.Errorf("linux, program present: %+v", apps)
+	}
+}
+
+func TestListLaunchUnknownAppOnAMissingFile(t *testing.T) {
+	if runtime.GOOS == "js" {
+		t.Skip("nothing launches under js")
+	}
+	stubLookPath(t, "viewer")
+	src := List(ListApp{ID: "v", Verbs: []Verb{Open}, Kinds: []string{".png"}, Command: []string{"viewer"}})
+	gone := filepath.Join(t.TempDir(), "gone.txt")
+	for _, id := range []string{"nope", "v"} {
+		if _, err := src.Launch(t.Context(), Target{Path: gone}, Open, App{ID: id}); !errors.Is(err, ErrNotOffered) {
+			t.Errorf("Launch(%q) = %v, want ErrNotOffered", id, err)
+		}
 	}
 }

@@ -350,7 +350,7 @@ func checkURLEdit(t *testing.T, src ntopenwith.Source, target ntopenwith.Target)
 
 func TestXDGURL(t *testing.T) {
 	src, dir, _ := fixture(t, "[Default Applications]\nx-scheme-handler/https=files.desktop;many.desktop;\n[Added Associations]\nx-scheme-handler/https=paint.desktop;\n")
-	for name, code := range map[string]string{"files": "%F", "file": "%f", "one": "%u", "many": "%U"} {
+	for name, code := range map[string]string{"files": "%F", "file": "%f", "one": "%u", "many": "%U", "none": ""} {
 		body := "[Desktop Entry]\nType=Application\nName=Browser\nExec=browser --new " + code + "\nMimeType=x-scheme-handler/https;\nCategories=Graphics;\n"
 		if err := os.WriteFile(filepath.Join(dir, name+".desktop"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)

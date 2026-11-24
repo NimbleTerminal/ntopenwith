@@ -124,3 +124,29 @@ func TestCacheGetSinceSkipsStaleStore(t *testing.T) {
 		t.Fatalf("filled %d times, want 2: a current answer was not kept", fills)
 	}
 }
+
+func TestCacheDropsExpiredListings(t *testing.T) {
+	now := time.Unix(1000, 0)
+	oldNow := clock
+	t.Cleanup(func() { clock = oldNow })
+	clock = func() time.Time { return now }
+
+	var c cache
+	fill := func() ([]ntopenwith.App, error) { return []ntopenwith.App{{ID: "system"}}, nil }
+	for _, key := range []string{"path:/a", "path:/b", "path:/c"} {
+		if _, err := c.get(key, ntopenwith.Open, fill); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now = now.Add(lifetime - time.Second)
+	if _, err := c.get("path:/d", ntopenwith.Open, fill); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Second)
+	if _, err := c.get("path:/e", ntopenwith.Open, fill); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.entries) != 2 {
+		t.Fatalf("%d listings kept, want the two still fresh: %v", len(c.entries), c.entries)
+	}
+}

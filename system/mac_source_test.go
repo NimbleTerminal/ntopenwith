@@ -308,6 +308,19 @@ func TestMacURL(t *testing.T) {
 	if !reflect.DeepEqual(ls.calls, []string{"default-url:" + target.URL, "url:" + target.URL}) {
 		t.Fatalf("queries = %v", ls.calls)
 	}
+	// Another address of the scheme has the same answer, so it is not asked.
+	if _, err := src.Apps(t.Context(), ntopenwith.Target{URL: "HTTPS://other.example/page"}, ntopenwith.Open); err != nil || len(ls.calls) != 2 {
+		t.Fatalf("second address: queries = %v, %v", ls.calls, err)
+	}
+	// A file address is answered by the file's type, so it is asked on its own.
+	for _, address := range []string{"file:///a.pdf", "file:///b.txt"} {
+		if _, err := src.Apps(t.Context(), ntopenwith.Target{URL: address}, ntopenwith.Open); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(ls.calls) != 6 {
+		t.Fatalf("file addresses: queries = %v", ls.calls)
+	}
 	started := capture(t)
 	for _, app := range apps[1:] {
 		if _, err := src.Launch(t.Context(), target, ntopenwith.Open, app); err != nil {

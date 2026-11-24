@@ -36,7 +36,9 @@ func ExpandExec(e Entry, path string) ([]string, error) {
 	return expandExec(e, path, false)
 }
 
-// ExpandURL expands Exec for an address. Only URL codes can receive it.
+// ExpandURL expands Exec for an address. Only a URL code (%u or %U) that is a
+// whole argument can receive it: an Exec line with a file code, or with no
+// code at all, is an error, and the address is never appended.
 func ExpandURL(e Entry, address string) ([]string, error) {
 	return expandExec(e, address, true)
 }
@@ -63,6 +65,9 @@ func expandExec(e Entry, path string, isURL bool) ([]string, error) {
 		return nil, fmt.Errorf("xdg: %s: the Exec line names no program", e.ID)
 	}
 	if files == 0 {
+		if isURL {
+			return nil, fmt.Errorf("xdg: %s: the Exec line has no place for a URL", e.ID)
+		}
 		argv = append(argv, path)
 	}
 	return argv, nil

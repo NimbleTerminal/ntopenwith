@@ -24,6 +24,18 @@ func URLProgIDs(r Registry, scheme string) (string, []string) {
 	return def, ids
 }
 
+// interpreters are programs that run their arguments as a command or script,
+// so a URL handler registered through one is refused. The list covers the
+// shells and script hosts that ship with Windows; it cannot name every
+// interpreter a person may have installed.
+var interpreters = map[string]bool{
+	"cmd.exe": true, "conhost.exe": true, "wt.exe": true, "forfiles.exe": true,
+	"powershell.exe": true, "powershell_ise.exe": true, "pwsh.exe": true,
+	"wscript.exe": true, "cscript.exe": true, "mshta.exe": true,
+	"rundll32.exe": true, "regsvr32.exe": true, "msiexec.exe": true,
+	"wsl.exe": true, "bash.exe": true, "sh.exe": true,
+}
+
 // URLCommand parses the registered template before substituting the address.
 // Go's os/exec quotes the resulting argv when it creates the Windows process.
 func URLCommand(r Registry, progID, address string, split func(string) ([]string, error)) ([]string, bool) {
@@ -43,8 +55,7 @@ func URLCommand(r Registry, progID, address string, split func(string) ([]string
 	if !isExe(base) || strings.Contains(exe, "%") {
 		return nil, false
 	}
-	switch base {
-	case "cmd.exe", "rundll32.exe", "powershell.exe", "pwsh.exe", "wscript.exe", "cscript.exe", "mshta.exe":
+	if interpreters[base] {
 		return nil, false
 	}
 	slot := -1

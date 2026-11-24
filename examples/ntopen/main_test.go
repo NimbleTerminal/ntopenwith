@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -266,5 +267,22 @@ func TestURLCommands(t *testing.T) {
 	}
 	if len(f.launched) != 1 || f.launched[0] != "open mac:one "+address {
 		t.Fatalf("launches %v", f.launched)
+	}
+}
+
+func TestAFileNamedLikeAnAddressIsAFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a file name cannot hold a colon on Windows")
+	}
+	path := file(t, "notes:2026.txt", "hello\n")
+	t.Chdir(filepath.Dir(path))
+	target, err := parseTarget("notes:2026.txt", false)
+	if err != nil || target.URL != "" || filepath.Base(target.Path) != "notes:2026.txt" || !filepath.IsAbs(target.Path) || !target.Text {
+		t.Fatalf("target = %+v, %v", target, err)
+	}
+	// With no such file the argument is an address.
+	target, err = parseTarget("notes:2027.txt", false)
+	if err != nil || target.URL != "notes:2027.txt" || target.Path != "" {
+		t.Fatalf("target = %+v, %v", target, err)
 	}
 }
