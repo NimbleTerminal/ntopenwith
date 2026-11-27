@@ -1,40 +1,49 @@
 # `ntopenwith` CHANGELOG
 
-## Unreleased
+## v0.2.0 (2026-11-27)
 
-* Add `Target.URL` (with `Target.Normalize` and `Target.LaunchArgument`) for
+Web addresses: list the apps for a URL's scheme, save a choice, and open it
+without a shell.
+
+* Add `Target.URL`, with `Target.Normalize` and `Target.LaunchArgument`, for
   scheme-handler discovery, saved browser choices and shell-free Open on macOS,
-  Windows and XDG desktops. The scheme supplies the default kind. Callers
-  choose which schemes to expose. On macOS, URL launches pass `-u` to `open` so
-  a matching relative file path cannot shadow the address.
-* A target may not set both `Path` and `URL`. A target with neither, only
-  `Ext` or `Kind`, still lists apps and takes a default as in v0.1.2, and is
-  refused when launched. `Resolver.AllApps` accepts file extensions and
-  representative URLs for settings screens.
-* Refuse a URL holding a double quote, which a valid URL writes as `%22`.
-* On macOS, start a chosen URL handler by its bundle path, as for files, so
-  the copy listed is the copy started.
-* Offer a `ListApp` for a URL only when its `Kinds` lists the scheme or kind;
-  an app with no `Kinds` stays for files. Refuse a URL whose scheme is one
-  letter, which is a Windows drive path.
-* Offer an XDG scheme handler only when its `Exec` line has a whole `%u` or
-  `%U` argument; the address is never appended to a line without one.
-* Refuse Windows URL handlers whose program is a relative path or one of the
-  shells and script hosts (`conhost`, `wt`, `wsl`, `bash`, `sh`, `msiexec`,
-  `regsvr32`, `forfiles`, `powershell_ise`).
-* Share the macOS listing cache for addresses by scheme, and drop expired
-  listings from the cache on every OS.
+  Windows and XDG desktops. A URL supports Open only. The lower-case scheme
+  is the type and the default kind; set `Kind` (such as `"web"`) to share one
+  default between schemes. Callers choose which schemes to expose.
+* **Breaking:** a `ListApp` with no `Kinds` is offered for files only. List
+  the scheme or the kind for an app that opens addresses.
+* **Breaking:** a target that sets both `Path` and `URL` is an error. A target
+  with neither, only `Ext` or `Kind`, lists apps and takes a default as
+  before, and is refused when launched.
+* Validate addresses: one that does not parse, or holds a space, a control
+  character or a double quote (write it as `%22`), is refused, as is a
+  one-letter scheme, which is a Windows drive path.
+* `Resolver.AllApps` accepts representative URLs as well as file extensions,
+  for settings screens.
+* macOS: ask Launch Services about an address with every role, start the
+  chosen handler by its bundle path, and pass `-u` to `open` so that a file of
+  the same name in the working folder cannot shadow the address. Listings for
+  addresses are cached by scheme.
+* Linux and the BSDs: offer a scheme handler only when its entry declares
+  `x-scheme-handler/<scheme>` and its `Exec` line has a whole `%u` or `%U`
+  argument; the address is never appended to a line without one.
+* Windows: read the URL `UserChoice` and `RegisteredApplications`, split a
+  handler's registered command before putting the address in as one whole
+  argument, and refuse a handler whose program is a relative path or a shell
+  or script host (`cmd`, `powershell`, `conhost`, `wsl`, `msiexec` and the
+  like).
+* `ErrUnsupported` now reads "not supported"; the errors that wrap it say
+  whether the platform or an Edit of a URL is the cause.
+* Drop expired listings from the system cache when a new one is stored.
+* Accept URLs in `ntopen list` and `ntopen open` (an existing file named like
+  an address is still a file), and add a browser chooser to the pretend home
+  in the native and WebAssembly demos.
 * Add fuzz targets for `Exec` expansion, key files, URL validation, command
   substitution, editor settings, preferences and Windows URL commands, and
   `task fuzz` to run them.
-* Update purego to v0.11.3 and `golang.org/x/sys` to v0.50.0; update the
-  examples to Bubble Tea v2.2.0 (and the js/wasm fork to match), Bubbles v2.2.2, Lip Gloss v2.1.1 and booba
-  v0.13.0; run CI on Go 1.27.4.
-* `List`'s `Launch` reports `ErrNotOffered` for an app it does not offer
-  before it checks the path, as it did in v0.1.2.
-* Accept URLs in `ntopen list` and `ntopen open` (an existing file named like
-  an address is still a file), and add a browser chooser
-  to the pretend home in the native and WebAssembly demos.
+* Update purego to v0.11.3 and `golang.org/x/sys` to v0.50.0. Update the
+  examples to Bubble Tea v2.2.0 (and the js/wasm fork to match), Bubbles
+  v2.2.2, Lip Gloss v2.1.1 and booba v0.13.0. Run CI on Go 1.27.4.
 
 ## v0.1.2 (2026-11-04)
 
