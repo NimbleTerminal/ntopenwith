@@ -42,7 +42,8 @@ func TestURLReachesTheWindowsCommandLineUnquoted(t *testing.T) {
 		if got := syscall.EscapeArg(n.URL); got != address {
 			t.Errorf("process quoting turns %q into %q", address, got)
 		}
-		cmd := exec.Command(exe, "-test.run=^TestURLReachesTheWindowsCommandLineUnquoted$", "--single-argument", n.URL)
+		// "--" ends the test binary's own flags, so it does not reject the rest.
+		cmd := exec.Command(exe, "-test.run=^TestURLReachesTheWindowsCommandLineUnquoted$", "--", "--single-argument", n.URL)
 		cmd.Env = append(os.Environ(), "NTOPENWITH_URL_LINE="+string(rune('0'+i)))
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("%q: %v: %s", address, err, output)
