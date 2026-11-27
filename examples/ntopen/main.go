@@ -129,6 +129,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	verb := ntopenwith.Open
 	if command == "edit" {
+		if target.URL != "" {
+			fmt.Fprintln(stderr, "ntopen: URLs cannot be edited")
+			return exitFailed
+		}
 		verb = ntopenwith.Edit
 	}
 	apps, err := r.Choices(ctx, target, verb)

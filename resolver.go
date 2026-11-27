@@ -160,7 +160,7 @@ func (r *Resolver) Resolve(ctx context.Context, t Target, v Verb) (Choice, error
 	if t.URL != "" {
 		name = t.URL
 		if v != Open {
-			return Choice{}, ErrUnsupported
+			return Choice{}, errURLOpenOnly
 		}
 	}
 	if v == Edit && len(apps) == 0 {
@@ -317,7 +317,7 @@ func (r *Resolver) Launch(ctx context.Context, t Target, v Verb, app App) (*exec
 		return nil, err
 	}
 	if t.URL != "" && v != Open {
-		return nil, ErrUnsupported
+		return nil, errURLOpenOnly
 	}
 	if v == Edit && !t.Text && r.canonical(app.ID) == TerminalEditorID {
 		return nil, ErrNotOffered

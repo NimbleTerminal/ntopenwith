@@ -4,10 +4,13 @@ package system
 
 import (
 	"context"
+	"fmt"
 	"os/exec"
 
 	"nimbleterminal.dev/ntopenwith"
 )
+
+var errUnsupportedPlatform = fmt.Errorf("%w on this platform", ntopenwith.ErrUnsupported)
 
 // other is the Source for a platform with no OS integration, and macOS's
 // when Launch Services cannot be loaded. It lists nothing and launches
@@ -20,5 +23,5 @@ func (other) Apps(_ context.Context, t ntopenwith.Target, _ ntopenwith.Verb) ([]
 }
 
 func (other) Launch(context.Context, ntopenwith.Target, ntopenwith.Verb, ntopenwith.App) (*exec.Cmd, error) {
-	return nil, ntopenwith.ErrUnsupported
+	return nil, errUnsupportedPlatform
 }

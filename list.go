@@ -173,14 +173,14 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 	}
 	// Under js/wasm nothing runs: not even a terminal app is handed back.
 	if runtime.GOOS == "js" {
-		return nil, ErrUnsupported
+		return nil, errUnsupportedPlatform
 	}
 	t, err := t.Normalize()
 	if err != nil {
 		return nil, err
 	}
 	if t.URL != "" && v != Open {
-		return nil, ErrUnsupported
+		return nil, errURLOpenOnly
 	}
 	var entry *ListApp
 	for i := range l.apps {
@@ -204,6 +204,9 @@ func (l *list) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.Cmd
 			return nil, ErrNotOffered
 		}
 		argv = []string{"open", "-a", dir}
+		if t.URL != "" {
+			argv = append(argv, "-u")
+		}
 	} else if argv, err = entry.argv(); err != nil {
 		return nil, err
 	}

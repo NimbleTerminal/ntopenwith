@@ -249,7 +249,7 @@ func (l *layered) Launch(ctx context.Context, t Target, v Verb, app App) (*exec.
 		return nil, err
 	}
 	if t.URL != "" && v != Open {
-		return nil, ErrUnsupported
+		return nil, errURLOpenOnly
 	}
 	id := l.Canonical(app.ID)
 	apps, err := l.Apps(ctx, t, v)

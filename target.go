@@ -82,25 +82,45 @@ func (t Target) LaunchArgument(v Verb) (string, error) {
 	}
 	if t.URL != "" {
 		if v != Open {
-			return "", ErrUnsupported
+			return "", errURLOpenOnly
 		}
 		return t.URL, nil
 	}
 	return CheckPath(t.Path, t.Directory)
 }
 
-// Type is the lower-case scheme for a URL. For a file it is the lower-case
-// extension with its dot, taken from Ext or Path, or "" for no extension.
+// Type is the lower-case scheme for a URL (or "" when URL has no valid
+// scheme). For a file it is the lower-case extension with its dot, taken from
+// Ext or Path, or "" for no extension.
 func (t Target) Type() string {
 	if t.URL != "" {
-		scheme, _, _ := strings.Cut(t.URL, ":")
-		return strings.ToLower(scheme)
+		scheme, _ := urlScheme(t.URL)
+		return scheme
 	}
 	ext := t.Ext
 	if ext == "" {
 		ext = filepath.Ext(t.Path)
 	}
 	return strings.ToLower(ext)
+}
+
+// urlScheme returns the lower-case RFC 3986 scheme of s when it is at least
+// two characters long (one letter and a colon is a Windows drive).
+func urlScheme(s string) (string, bool) {
+	scheme, _, ok := strings.Cut(s, ":")
+	if !ok || len(scheme) < 2 {
+		return "", false
+	}
+	for i := 0; i < len(scheme); i++ {
+		c := scheme[i]
+		switch {
+		case 'a' <= c && c <= 'z', 'A' <= c && c <= 'Z':
+		case i > 0 && ('0' <= c && c <= '9' || c == '+' || c == '-' || c == '.'):
+		default:
+			return "", false
+		}
+	}
+	return strings.ToLower(scheme), true
 }
 
 // matchesKinds matches Kind or Type, with an empty list accepting every target.

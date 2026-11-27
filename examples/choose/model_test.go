@@ -433,4 +433,12 @@ func TestPretendURL(t *testing.T) {
 	if p := d.m.resolver.Preferences(); p.Default(ntopenwith.Open, "https") != "mac:org.mozilla.firefox" {
 		t.Fatalf("preferences = %+v", p)
 	}
+	for _, key := range []string{"ctrl+e", "alt+e"} {
+		d.m.status = ""
+		d.press(key)
+		if d.m.chooser != nil {
+			t.Fatalf("%s opened chooser for a link", key)
+		}
+		d.status("Links cannot be edited")
+	}
 }

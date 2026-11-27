@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-* Add `Target.URL` for scheme-handler discovery, saved browser choices and
-  shell-free Open on macOS, Windows and XDG desktops. The scheme supplies the
-  default kind. Callers choose which schemes to expose.
+* Add `Target.URL` (with `Target.Normalize` and `Target.LaunchArgument`) for
+  scheme-handler discovery, saved browser choices and shell-free Open on macOS,
+  Windows and XDG desktops. The scheme supplies the default kind. Callers
+  choose which schemes to expose. On macOS, URL launches pass `-u` to `open` so
+  a matching relative file path cannot shadow the address.
 * **Breaking:** require exactly one of `Path` and `URL` on a target, for
   listing and `SetDefault` as well as launching. A target with only `Ext` or
   `Kind` is now an error; pass a placeholder `Path` such as `sample.png`.
@@ -13,11 +15,11 @@
 * Offer a `ListApp` for a URL only when its `Kinds` lists the scheme or kind;
   an app with no `Kinds` stays for files. Refuse a URL whose scheme is one
   letter, which is a Windows drive path.
-* Offer an XDG scheme handler only when its `Exec` line has `%u` or `%U`; the
-  address is never appended to a line without one.
-* Refuse Windows URL handlers registered through more shells and script hosts
-  (`conhost`, `wt`, `wsl`, `bash`, `sh`, `msiexec`, `regsvr32`, `forfiles`,
-  `powershell_ise`).
+* Offer an XDG scheme handler only when its `Exec` line has a whole `%u` or
+  `%U` argument; the address is never appended to a line without one.
+* Refuse Windows URL handlers whose program is a relative path or one of the
+  shells and script hosts (`conhost`, `wt`, `wsl`, `bash`, `sh`, `msiexec`,
+  `regsvr32`, `forfiles`, `powershell_ise`).
 * Share the macOS listing cache for addresses by scheme, and drop expired
   listings from the cache on every OS.
 * Add fuzz targets for `Exec` expansion, key files, URL validation, command

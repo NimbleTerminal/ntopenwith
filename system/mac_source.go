@@ -167,11 +167,16 @@ func (s *macSource) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwit
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if t.URL != "" {
+		// -u forces URL dispatch even when a relative path in the working
+		// directory matches the address.
+		if app.ID == ntopenwith.SystemID {
+			return nil, start([]string{"open", "-u", arg})
+		}
+		return nil, start([]string{"open", "-b", offered[i].bundle.ID, "-u", arg})
+	}
 	if app.ID == ntopenwith.SystemID {
 		return nil, start([]string{"open", arg})
-	}
-	if t.URL != "" {
-		return nil, start([]string{"open", "-b", offered[i].bundle.ID, arg})
 	}
 	return nil, start([]string{"open", "-a", offered[i].bundle.Path, arg})
 }

@@ -268,6 +268,12 @@ func TestURLCommands(t *testing.T) {
 	if len(f.launched) != 1 || f.launched[0] != "open mac:one "+address {
 		t.Fatalf("launches %v", f.launched)
 	}
+	for _, args := range [][]string{{"edit", address}, {"edit", address, "--app", "mac:one"}} {
+		var errs bytes.Buffer
+		if code := run(args, &bytes.Buffer{}, &errs); code != 1 || !strings.Contains(errs.String(), "URLs cannot be edited") {
+			t.Fatalf("%s: exit %d, stderr %q", args, code, errs.String())
+		}
+	}
 }
 
 func TestAFileNamedLikeAnAddressIsAFile(t *testing.T) {

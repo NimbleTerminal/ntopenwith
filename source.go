@@ -3,6 +3,7 @@ package ntopenwith
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 )
 
@@ -15,14 +16,18 @@ const (
 )
 
 var (
-	// ErrUnsupported means the source cannot do this on the current platform.
-	ErrUnsupported = errors.New("not supported on this platform")
+	// ErrUnsupported means the operation is not supported, such as launching on
+	// the current platform or editing a URL.
+	ErrUnsupported = errors.New("not supported")
 	// ErrChoose means no default app is set, so the person must choose one.
 	ErrChoose = errors.New("no default app: choose one")
 	// ErrNoEditor means no app can edit the file.
 	ErrNoEditor = errors.New("no app can edit this file")
 	// ErrNotOffered means the app is not offered for this file and verb.
 	ErrNotOffered = errors.New("app is not offered for this file")
+
+	errUnsupportedPlatform = fmt.Errorf("%w on this platform", ErrUnsupported)
+	errURLOpenOnly         = fmt.Errorf("URLs support open only: %w", ErrUnsupported)
 )
 
 // App is one choice of program for a target.

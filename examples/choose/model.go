@@ -177,7 +177,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-// onCurrent acts on the highlighted entry: a file, or for Open a folder.
+// onCurrent acts on the highlighted entry: a file, or for Open a folder or link.
 func (m model) onCurrent(v ntopenwith.Verb, act func(ntopenwith.Target, ntopenwith.Verb, string) tea.Cmd) (tea.Model, tea.Cmd) {
 	e := m.picker.Current()
 	if e == nil || e.Name() == ".." {
@@ -187,7 +187,12 @@ func (m model) onCurrent(v ntopenwith.Verb, act func(ntopenwith.Target, ntopenwi
 		m.say(true, "Folders cannot be edited")
 		return m, nil
 	}
-	return m, act(m.target(m.picker.CurrentPath(), e.IsDir()), v, "")
+	t := m.target(m.picker.CurrentPath(), e.IsDir())
+	if t.URL != "" && v == ntopenwith.Edit {
+		m.say(true, "Links cannot be edited")
+		return m, nil
+	}
+	return m, act(t, v, "")
 }
 
 // target is what ntopenwith is told about the file at a chooser path.

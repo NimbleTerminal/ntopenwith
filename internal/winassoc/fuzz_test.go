@@ -13,6 +13,7 @@ func FuzzURLCommand(f *testing.F) {
 		"C:\\Windows\\System32\\CMD.exe\n/c\nstart\n%1", "rundll32.exe\nurl.dll,FileProtocolHandler\n%1",
 		"browser.cmd\n%1", "%1.exe\n%1", "browser.exe\n--url=%1", "browser.exe\n%1\n%L", "browser.exe\n--new",
 		"conhost.exe\nx.exe\n%1", "dir/wsl.exe\n%1", "x:pwsh.EXE\n%1", "browser.exe\n%1\n%2", "", "\n%1",
+		"dir\\browser.exe\n%1", ".\\browser.exe\n%1", "\\dir\\browser.exe\n%1", "C:browser.exe\n%1", "\\\\server\\share\\browser.exe\n%1",
 	} {
 		f.Add(seed, "https://example.com/?a=1&b=|^%25\"x")
 	}
@@ -28,7 +29,7 @@ func FuzzURLCommand(f *testing.F) {
 			t.Fatalf("%q became %q", args, out)
 		}
 		base := strings.ToLower(out[0][strings.LastIndexAny(out[0], `:\/`)+1:])
-		if !strings.HasSuffix(base, ".exe") || interpreters[base] {
+		if !strings.HasSuffix(base, ".exe") || interpreters[base] || (strings.ContainsAny(out[0], `:\/`) && !isWinAbs(out[0])) {
 			t.Fatalf("program %q accepted", out[0])
 		}
 		slots := 0

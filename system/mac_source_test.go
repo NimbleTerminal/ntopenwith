@@ -327,7 +327,7 @@ func TestMacURL(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if want := [][]string{{"open", target.URL}, {"open", "-b", pixel.ID, target.URL}}; !reflect.DeepEqual(*started, want) {
+	if want := [][]string{{"open", "-u", target.URL}, {"open", "-b", pixel.ID, "-u", target.URL}}; !reflect.DeepEqual(*started, want) {
 		t.Fatalf("started %q", *started)
 	}
 	checkURLEdit(t, src, target)

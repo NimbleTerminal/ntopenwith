@@ -17,7 +17,7 @@ func Reveal(path string) error {
 	switch runtime.GOOS {
 	case "darwin", "windows", "linux", "freebsd", "openbsd", "netbsd":
 	default:
-		return ErrUnsupported
+		return errUnsupportedPlatform
 	}
 	isDir := false
 	if info, err := os.Stat(path); err == nil {

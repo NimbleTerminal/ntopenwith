@@ -74,11 +74,12 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   `Kinds` is offered for files only.
   Settings can query `AllApps` with an extension or representative URL.
 - macOS uses a string CFURL and all roles for an address, cached by scheme
-  (a `file:` address by itself). XDG scheme handlers must declare
-  `x-scheme-handler/<scheme>` and take the address in `%u` or `%U`; it is never
-  appended. Windows reads URL UserChoice and RegisteredApplications. Split a
-  selected ProgID's open command before substituting the URL into one whole
-  argument, and refuse the shells and script hosts in `winassoc`'s list.
+  (a `file:` address by itself), and passes `-u` to `open`. XDG scheme handlers
+  must declare `x-scheme-handler/<scheme>` and take the address as a whole `%u`
+  or `%U` argument; it is never appended. Windows reads URL UserChoice and
+  RegisteredApplications. Split a selected ProgID's open command before
+  substituting the URL into one whole argument, and refuse relative program
+  paths and the shells and script hosts in `winassoc`'s list.
 - Paths launched are absolute, cleaned, NUL-free, a regular file (a directory
   only for `Reveal` or a `Directory` target), and passed as one argument.
 - Edit on a non-`Text` target never offers or uses `$VISUAL`/`$EDITOR`.

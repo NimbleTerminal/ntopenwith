@@ -2,8 +2,12 @@ package ntopenwith
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -19,6 +23,14 @@ func TestURLTargets(t *testing.T) {
 		}
 		if _, err := src.Launch(t.Context(), target, Open, App{}); err == nil || errors.Is(err, ErrNotOffered) {
 			t.Errorf("Launch(%+v) validation error = %v", target, err)
+		}
+	}
+	for _, raw := range []string{"example.com", `C:\dir\tool.exe`, "c:/dir/tool.exe", "1a:b", "http ://bad"} {
+		if got := (Target{URL: raw}).Type(); got != "" {
+			t.Errorf("Target{URL: %q}.Type() = %q, want empty", raw, got)
+		}
+		if got := (Target{URL: raw}).Key(); got != "" {
+			t.Errorf("Target{URL: %q}.Key() = %q, want empty", raw, got)
 		}
 	}
 	for _, tc := range []struct{ url, scheme string }{
@@ -88,7 +100,10 @@ func TestURLEdit(t *testing.T) {
 	if apps, err := r.Choices(t.Context(), target, Edit); err != nil || len(apps) != 0 {
 		t.Fatalf("Choices = %v, %v", apps, err)
 	}
-	if _, err := r.Launch(t.Context(), target, Edit, App{ID: "e"}); !errors.Is(err, ErrUnsupported) || len(raw.launched) > 0 {
+	if _, err := r.Resolve(t.Context(), target, Edit); !errors.Is(err, ErrUnsupported) || strings.Contains(err.Error(), "platform") {
+		t.Fatalf("Resolve = %v", err)
+	}
+	if _, err := r.Launch(t.Context(), target, Edit, App{ID: "e"}); !errors.Is(err, ErrUnsupported) || strings.Contains(err.Error(), "platform") || len(raw.launched) > 0 {
 		t.Fatalf("Launch = %v, %v", raw.launched, err)
 	}
 }
@@ -115,5 +130,24 @@ func TestListOffersAURLOnlyByKind(t *testing.T) {
 	apps, err = src.Apps(t.Context(), Target{Path: "/x/a.bin"}, Open)
 	if err != nil || !slices.Equal(ids(apps), []string{"hexview"}) {
 		t.Fatalf("file Apps = %v, %v", apps, err)
+	}
+
+	// On darwin a Bundle app passes -u so open dispatches the URL as a URL.
+	oldOS := hostOS
+	t.Cleanup(func() { hostOS = oldOS })
+	hostOS = "darwin"
+	bundles := t.TempDir()
+	bundlePath := filepath.Join(bundles, "Safari.app")
+	if err := os.Mkdir(bundlePath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	stubBundleDirs(t, bundles)
+	started := captureStart(t)
+	bundleSrc := List(ListApp{ID: "safari", Verbs: []Verb{Open}, Kinds: []string{"web"}, Bundle: "Safari.app"})
+	if _, err := bundleSrc.Launch(t.Context(), target, Open, App{ID: "safari"}); err != nil {
+		t.Fatal(err)
+	}
+	if want := [][]string{{"open", "-a", bundlePath, "-u", target.URL}}; !reflect.DeepEqual(*started, want) {
+		t.Fatalf("bundle URL launch = %q, want %q", *started, want)
 	}
 }

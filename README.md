@@ -237,13 +237,17 @@ cannot make it safe.)
   a PNG or a spreadsheet is not handed to vim.
 - **XDG `Exec` lines** are refused, not guessed at, when a file code (`%f %F %u
   %U`) sits inside quotes, when there is more than one file code, or when a field
-  code is the program itself; such an entry is not listed at all.
+  code is the program itself; such an entry is not listed at all. For a URL,
+  only a whole `%u` or `%U` argument is accepted, and the address is never
+  appended.
 - **Windows** offers only `.exe` programs from `OpenWithList`, and only those
   whose `Applications\<exe>` class registers the verb. A ProgID's or a
   program's registered **file** command runs through `ShellExecuteExW`. For
   a URL, `system` uses `ShellExecuteExW` and a selected ProgID uses its
-  registered executable. The command is split before the whole URL argument
-  is substituted. Windows process quoting preserves the argument boundaries.
+  registered executable (a bare `.exe` on `PATH` or a rooted Windows path,
+  never a shell or script host). The command is split before the whole URL
+  argument is substituted. Windows process quoting preserves the argument
+  boundaries.
 - **GUI children** are started with no input and their output discarded, and
   reaped in the background. On Unix they get a session of their own, so closing
   the terminal does not end them. On Windows a new process group keeps Ctrl+C

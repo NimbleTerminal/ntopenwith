@@ -50,12 +50,7 @@ func URLCommand(r Registry, progID, address string, split func(string) ([]string
 	if err != nil || len(args) < 2 {
 		return nil, false
 	}
-	exe := args[0]
-	base := strings.ToLower(exe[strings.LastIndexAny(exe, `:\/`)+1:])
-	if !isExe(base) || strings.Contains(exe, "%") {
-		return nil, false
-	}
-	if interpreters[base] {
+	if !validURLExe(args[0]) {
 		return nil, false
 	}
 	slot := -1
@@ -77,4 +72,36 @@ func URLCommand(r Registry, progID, address string, split func(string) ([]string
 	}
 	args[slot] = address
 	return args, true
+}
+
+// validURLExe reports whether exe is a bare .exe name or a rooted Windows path
+// to one, and not a shell or script host. Relative and drive-relative paths
+// are refused so os/exec never resolves the program against the working folder.
+func validURLExe(exe string) bool {
+	if exe == "" || strings.ContainsAny(exe, "%\x00") {
+		return false
+	}
+	base := strings.ToLower(exe[strings.LastIndexAny(exe, `:\/`)+1:])
+	if !isExe(base) || interpreters[base] {
+		return false
+	}
+	return !strings.ContainsAny(exe, `:\/`) || isWinAbs(exe)
+}
+
+// isWinAbs reports whether p is a drive-rooted (C:\…) or UNC (\\server\share\…)
+// Windows path, independent of the host OS so unit tests run everywhere.
+func isWinAbs(p string) bool {
+	if len(p) >= 3 && ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')) &&
+		p[1] == ':' && (p[2] == '\\' || p[2] == '/') {
+		return !strings.Contains(p[2:], ":")
+	}
+	if len(p) >= 5 && p[0] == '\\' && p[1] == '\\' && !strings.Contains(p, ":") {
+		server, rest, ok := strings.Cut(p[2:], `\`)
+		if !ok || server == "" || server == "." || server == "?" || strings.Contains(server, "/") {
+			return false
+		}
+		share, file, ok := strings.Cut(rest, `\`)
+		return ok && share != "" && file != "" && !strings.Contains(share, "/")
+	}
+	return false
 }

@@ -196,12 +196,21 @@ func TestURLCommandRequiresDirectExecutableAndWholeArgument(t *testing.T) {
 		{"wsl.exe", "handler", "%1"}, {"bash.exe", "handler", "%1"}, {"sh.exe", "handler", "%1"},
 		{"msiexec.exe", "/i", "%1"}, {"regsvr32.exe", "%1"}, {"wt.exe", "handler.exe", "%1"},
 		{"powershell_ise.exe", "%1"}, {"forfiles.exe", "/c", "%1"},
+		{`dir\browser.exe`, "%1"}, {"dir/browser.exe", "%1"}, {`.\browser.exe`, "%1"},
+		{`\Program Files\browser.exe`, "%1"}, {"C:browser.exe", "%1"}, {`\\server\browser.exe`, "%1"},
+		{`\\.\C:\browser.exe`, "%1"}, {`C:\dir\browser.exe:stream.exe`, "%1"},
 		{"browser.cmd", "%1"}, {"%1.exe", "%1"}, {"browser.exe", "--url=%1"},
 		{"browser.exe", "%1", "%L"}, {"browser.exe", "--new"},
 	} {
 		split := func(string) ([]string, error) { return args, nil }
 		if _, ok := URLCommand(reg, "Browser.Url", "custom:address", split); ok {
 			t.Errorf("accepted %q", args)
+		}
+	}
+	for _, exe := range []string{"browser.exe", `C:\Program Files\Browser\browser.exe`, "c:/Browser/browser.exe", `\\server\share\browser.exe`} {
+		split := func(string) ([]string, error) { return []string{exe, "%1"}, nil }
+		if got, ok := URLCommand(reg, "Browser.Url", "https://example.com/", split); !ok || !slices.Equal(got, []string{exe, "https://example.com/"}) {
+			t.Errorf("URLCommand(%q) = %q, %v", exe, got, ok)
 		}
 	}
 }

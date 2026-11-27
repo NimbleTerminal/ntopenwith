@@ -53,7 +53,7 @@ func substitute(argv []string, value string) ([]string, error) {
 // outlives the terminal it was started from.
 func Start(argv []string) error {
 	if runtime.GOOS == "js" {
-		return ErrUnsupported
+		return errUnsupportedPlatform
 	}
 	if len(argv) == 0 || argv[0] == "" {
 		return errors.New("invalid command: no program")
