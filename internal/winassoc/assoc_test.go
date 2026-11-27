@@ -199,6 +199,9 @@ func TestURLCommandRequiresDirectExecutableAndWholeArgument(t *testing.T) {
 		{`dir\browser.exe`, "%1"}, {"dir/browser.exe", "%1"}, {`.\browser.exe`, "%1"},
 		{`\Program Files\browser.exe`, "%1"}, {"C:browser.exe", "%1"}, {`\\server\browser.exe`, "%1"},
 		{`\\.\C:\browser.exe`, "%1"}, {`C:\dir\browser.exe:stream.exe`, "%1"},
+		// The registry value is read unexpanded, and a program path that
+		// still holds a variable is refused, not guessed at.
+		{`%ProgramFiles%\Browser\browser.exe`, "%1"}, {`%SystemRoot%\system32\browser.exe`, "%1"},
 		{"browser.cmd", "%1"}, {"%1.exe", "%1"}, {"browser.exe", "--url=%1"},
 		{"browser.exe", "%1", "%L"}, {"browser.exe", "--new"},
 	} {

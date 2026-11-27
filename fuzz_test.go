@@ -17,11 +17,14 @@ func FuzzNormalizeURL(f *testing.F) {
 	for _, seed := range []string{
 		"https://example.com/?a=1&b=|^%25", "HTTPS://example.com/a.txt", "mailto:a@example.com",
 		"my+app:opaque", "file:///a.pdf", `C:\dir\tool.exe`, "c:/dir/tool.exe", "example.com",
-		"https://[bad", "https://example.com/%ZZ", "x:a b", "x:a\x00b", "x:a\u0085b", ":", "a:", "1a:b", "",
+		"https://[bad", "https://example.com/%ZZ", `https://example.com/b"c`, "x:a b", "x:a\x00b", "x:a\u0085b", ":", "a:", "1a:b", "",
 	} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, address string) {
+		if address == "" {
+			t.Skip("no URL: a target with only a type")
+		}
 		target := Target{URL: address, Ext: ".txt", Directory: true, Text: true}
 		n, err := target.Normalize()
 		if err != nil {
@@ -39,7 +42,7 @@ func FuzzNormalizeURL(f *testing.F) {
 		}
 		if strings.IndexFunc(address, func(r rune) bool {
 			return unicode.IsControl(r) || unicode.IsSpace(r)
-		}) >= 0 || !utf8.ValidString(address) {
+		}) >= 0 || !utf8.ValidString(address) || strings.ContainsRune(address, '"') {
 			t.Fatalf("accepted %q", address)
 		}
 		if arg, err := n.LaunchArgument(Open); err != nil || arg != address {

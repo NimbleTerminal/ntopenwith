@@ -195,7 +195,7 @@ func (r *Resolver) AllApps(ctx context.Context, types map[string]string) ([]App,
 	seen := map[string]bool{SystemID: true, TerminalEditorID: true}
 	for _, kind := range slices.Sorted(maps.Keys(types)) {
 		sample := types[kind]
-		file := Target{Path: "sample" + sample, Ext: sample, Kind: kind}
+		file := Target{Ext: sample, Kind: kind}
 		targets := []Target{file}
 		if !strings.HasPrefix(sample, ".") && strings.Contains(sample, ":") {
 			t, err := (Target{URL: sample, Kind: kind}).Normalize()
@@ -322,7 +322,8 @@ func (r *Resolver) Launch(ctx context.Context, t Target, v Verb, app App) (*exec
 	if v == Edit && !t.Text && r.canonical(app.ID) == TerminalEditorID {
 		return nil, ErrNotOffered
 	}
-	if t.Path != "" {
+	if t.URL == "" {
+		// A target with only a type has no path, and fails here.
 		path, err := CheckPath(t.Path, t.Directory)
 		if err != nil {
 			return nil, err

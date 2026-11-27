@@ -184,6 +184,19 @@ func TestDarwinSourceExtAsksForTheType(t *testing.T) {
 	if want := []string{"default-type:.txt", "type:.txt"}; !reflect.DeepEqual(ls.calls, want) {
 		t.Errorf("asked %v, want %v", ls.calls, want)
 	}
+	// A type alone, with no path, is asked the same way, and never launched.
+	ls.calls = nil
+	apps, err := src.Apps(context.Background(), ntopenwith.Target{Ext: ".pdf", Kind: "pdf"}, ntopenwith.Open)
+	if err != nil || len(apps) == 0 {
+		t.Fatalf("type only: %v, %v", apps, err)
+	}
+	if want := []string{"default-type:.pdf", "type:.pdf"}; !reflect.DeepEqual(ls.calls, want) {
+		t.Errorf("asked %v, want %v", ls.calls, want)
+	}
+	started := capture(t)
+	if _, err := src.Launch(context.Background(), ntopenwith.Target{Ext: ".pdf", Kind: "pdf"}, ntopenwith.Open, apps[0]); err == nil || len(*started) != 0 {
+		t.Fatalf("type only launch: %v, started %q", err, *started)
+	}
 }
 
 // A file's listing is its own: Launch Services honors a per-file "Open
@@ -327,7 +340,7 @@ func TestMacURL(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if want := [][]string{{"open", "-u", target.URL}, {"open", "-b", pixel.ID, "-u", target.URL}}; !reflect.DeepEqual(*started, want) {
+	if want := [][]string{{"open", "-u", target.URL}, {"open", "-a", pixel.Path, "-u", target.URL}}; !reflect.DeepEqual(*started, want) {
 		t.Fatalf("started %q", *started)
 	}
 	checkURLEdit(t, src, target)

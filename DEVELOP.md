@@ -42,7 +42,9 @@ on Ubuntu.
 - **URL targets.** Tests cover scheme-based defaults, hidden and ranked apps,
   URL-only XDG entries and substitution into registry command templates.
   Windows CI also passes a URL with quotes and metacharacters to a real test
-  subprocess and checks its argv.
+  subprocess and checks its argv, and checks that an address `Normalize`
+  accepts reaches a child's raw command line byte for byte, as a browser
+  registered with `--single-argument %1` reads it.
 - **Fuzz targets.** `FuzzExpandExec` and `FuzzKeyFiles` (`internal/xdg`),
   `FuzzURLCommand` (`internal/winassoc`), and `FuzzNormalizeURL`,
   `FuzzSubstitute`, `FuzzEditorArgs` and `FuzzLoadPreferences` (root) assert

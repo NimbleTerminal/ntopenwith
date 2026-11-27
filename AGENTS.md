@@ -66,15 +66,18 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   climbs to `application/octet-stream`; cycles, depth and breadth are bounded.
 - Preferences hold IDs only; an ID launches only if the source still offers it
   for that target and verb. `Layered` launches only what it offers now.
-- Exactly one of `Target.Path` and `Target.URL` is required for listing and
-  launching. URL targets are Open only. Preserve the original URL as one
+- A target has `Path` or `URL`, never both; launching needs one of them. With
+  neither, `Ext` or `Kind` names a type alone, which lists and takes a default
+  but never launches (gloss's `--apps` relies on it). URL targets are Open
+  only and hold no double quote. Preserve the original URL as one
   argument, validate it and leave scheme policy to the caller. The lower-case
   scheme supplies the type and default kind. File-only fields are ignored.
   A one-letter scheme is refused as a Windows drive path. A `ListApp` with no
   `Kinds` is offered for files only.
   Settings can query `AllApps` with an extension or representative URL.
 - macOS uses a string CFURL and all roles for an address, cached by scheme
-  (a `file:` address by itself), and passes `-u` to `open`. XDG scheme handlers
+  (a `file:` address by itself), and passes `-a <bundle path> -u` to `open`
+  (Viewer lists the same apps as all roles). XDG scheme handlers
   must declare `x-scheme-handler/<scheme>` and take the address as a whole `%u`
   or `%U` argument; it is never appended. Windows reads URL UserChoice and
   RegisteredApplications. Split a selected ProgID's open command before

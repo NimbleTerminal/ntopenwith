@@ -7,11 +7,13 @@
   Windows and XDG desktops. The scheme supplies the default kind. Callers
   choose which schemes to expose. On macOS, URL launches pass `-u` to `open` so
   a matching relative file path cannot shadow the address.
-* **Breaking:** require exactly one of `Path` and `URL` on a target, for
-  listing and `SetDefault` as well as launching. A target with only `Ext` or
-  `Kind` is now an error; pass a placeholder `Path` such as `sample.png`.
-  `Resolver.AllApps` accepts file extensions and representative URLs for
-  settings screens.
+* A target may not set both `Path` and `URL`. A target with neither, only
+  `Ext` or `Kind`, still lists apps and takes a default as in v0.1.2, and is
+  refused when launched. `Resolver.AllApps` accepts file extensions and
+  representative URLs for settings screens.
+* Refuse a URL holding a double quote, which a valid URL writes as `%22`.
+* On macOS, start a chosen URL handler by its bundle path, as for files, so
+  the copy listed is the copy started.
 * Offer a `ListApp` for a URL only when its `Kinds` lists the scheme or kind;
   an app with no `Kinds` stays for files. Refuse a URL whose scheme is one
   letter, which is a Windows drive path.

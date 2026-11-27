@@ -14,7 +14,7 @@ import (
 func TestURLTargets(t *testing.T) {
 	src := Layered(List())
 	for _, target := range []Target{
-		{}, {Ext: ".txt"}, {Path: "file", URL: "https://example.com"},
+		{}, {Text: true}, {Path: "file", URL: "https://example.com"}, {URL: `https://example.com/b"c`},
 		{URL: "example.com"}, {URL: "https://[bad"}, {URL: "https://example.com/%ZZ"},
 		{URL: `C:\dir\tool.exe`}, {URL: "c:/dir/tool.exe"}, {URL: "x:a b"}, {URL: "x:a\x00b"}, {URL: "x:a\x7fb"}, {URL: "x:a\u0085b"},
 	} {
@@ -55,7 +55,7 @@ func TestURLChoicesAndLaunch(t *testing.T) {
 	}
 	src := Layered(List(browser("a"), browser("b"), browser("c")), HideFor([]Verb{Open}, []string{"hTTps"}, "a"), Rank("c"))
 	r := NewResolver(src, Preferences{})
-	target := Target{URL: `HTTPS://example.com/?a=1&b=|^%25"x`}
+	target := Target{URL: `HTTPS://example.com/?a=1&b=|^%25'x`}
 	apps, err := r.Choices(t.Context(), target, Open)
 	if err != nil || !slices.Equal(ids(apps), []string{"c", "b"}) {
 		t.Fatalf("choices = %v, %v", apps, err)
@@ -149,5 +149,47 @@ func TestListOffersAURLOnlyByKind(t *testing.T) {
 	}
 	if want := [][]string{{"open", "-a", bundlePath, "-u", target.URL}}; !reflect.DeepEqual(*started, want) {
 		t.Fatalf("bundle URL launch = %q, want %q", *started, want)
+	}
+}
+
+// A target with only a type lists and saves a default, as a settings screen
+// or an --apps flag asks, but never launches.
+func TestTypeOnlyTargets(t *testing.T) {
+	stubLookPath(t, "pdfview", "anyview")
+	src := List(
+		ListApp{ID: "pdf", Verbs: []Verb{Open}, Kinds: []string{"pdf"}, Command: []string{"pdfview"}, Terminal: true},
+		ListApp{ID: "any", Verbs: []Verb{Open}, Command: []string{"anyview"}, Terminal: true},
+	)
+	for _, target := range []Target{{Ext: ".pdf", Kind: "pdf"}, {Kind: "pdf"}, {Ext: ".PDF", Kind: "pdf", Text: true}} {
+		for _, s := range []Source{src, Layered(src)} {
+			apps, err := s.Apps(t.Context(), target, Open)
+			if err != nil || !slices.Equal(ids(apps), []string{"pdf", "any"}) {
+				t.Fatalf("Apps(%+v) = %v, %v", target, apps, err)
+			}
+			if cmd, err := s.Launch(t.Context(), target, Open, App{ID: "pdf"}); err == nil || cmd != nil || errors.Is(err, ErrNotOffered) {
+				t.Fatalf("Launch(%+v) = %v, %v; want a path error", target, cmd, err)
+			}
+		}
+		r := NewResolver(src, Preferences{})
+		apps, err := r.Choices(t.Context(), target, Open)
+		if err != nil || !slices.Equal(ids(apps), []string{"pdf", "any"}) {
+			t.Fatalf("Choices(%+v) = %v, %v", target, apps, err)
+		}
+		if err := r.SetDefault(t.Context(), target, Open, "any"); err != nil {
+			t.Fatal(err)
+		}
+		if choice, err := r.Resolve(t.Context(), target, Open); err != nil || choice.App.ID != "any" {
+			t.Fatalf("Resolve(%+v) = %+v, %v", target, choice, err)
+		}
+		if cmd, err := r.Launch(t.Context(), target, Open, App{ID: "any"}); err == nil || cmd != nil || errors.Is(err, ErrNotOffered) {
+			t.Fatalf("Resolver.Launch(%+v) = %v, %v; want a path error", target, cmd, err)
+		}
+		if _, err := target.LaunchArgument(Open); err == nil {
+			t.Fatalf("LaunchArgument(%+v) gave an argument", target)
+		}
+	}
+	// Ext alone is a type too.
+	if n, err := (Target{Ext: ".txt"}).Normalize(); err != nil || n.Key() != ".txt" {
+		t.Fatalf("Normalize = %+v, %v", n, err)
 	}
 }

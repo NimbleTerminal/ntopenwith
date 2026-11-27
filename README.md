@@ -70,8 +70,9 @@ apps, err := src.Apps(ctx, ntopenwith.Target{Path: "/home/me/photo.png"}, ntopen
 
 Listings are kept for five seconds; `system.Refresh()` drops them, for after an
 install. For a settings screen, pass representative extensions and URLs to
-`Resolver.AllApps`. For an individual file-type listing you can use
-`Target{Path: "sample.png", Ext: ".png"}` without creating a file.
+`Resolver.AllApps`. For one file type, a target with no `Path` and only `Ext` or
+`Kind`, such as `Target{Ext: ".png", Kind: "image"}`, lists its apps and takes
+a default; it has nothing to launch.
 
 ### Your own list: `ntopenwith.List`
 
@@ -130,11 +131,13 @@ it nests. A program that wants a fixed list passes only `List(...)`.
 
 ## Web addresses
 
-Set exactly one of `Target.Path` and `Target.URL`. A URL supports `Open` only.
+Set `Target.URL` instead of `Target.Path`, never both. A URL supports `Open` only.
 The caller decides which schemes to offer. For web links, accept `http` and
 `https`. The library accepts any scheme of two or more characters and checks that the
-address parses and contains no spaces or control characters. A one-letter
-scheme is refused: `C:\dir\file` is a Windows path and belongs in `Path`.
+address parses and contains no spaces, control characters or double quotes
+(a valid URL writes `"` as `%22`, and some Windows programs read a raw one as
+the end of the argument). A one-letter scheme is refused: `C:\dir\file` is a
+Windows path and belongs in `Path`.
 
 ```go
 t := ntopenwith.Target{URL: "https://example.com/"}

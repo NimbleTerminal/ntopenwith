@@ -75,7 +75,10 @@ func URLCommand(r Registry, progID, address string, split func(string) ([]string
 }
 
 // validURLExe reports whether exe is a bare .exe name or a rooted Windows path
-// to one, and not a shell or script host. Relative and drive-relative paths
+// to one, and not a shell or script host. The registry value is read without
+// expanding environment variables, so a path such as %ProgramFiles%\x.exe
+// still holds its % and is refused: nothing from the environment names a
+// program. Relative and drive-relative paths
 // are refused so os/exec never resolves the program against the working folder.
 func validURLExe(exe string) bool {
 	if exe == "" || strings.ContainsAny(exe, "%\x00") {

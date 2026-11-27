@@ -289,6 +289,16 @@ func TestWindowsSourceCachesByExtension(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(ids(apps), []string{"system"}) {
 		t.Errorf(".txt: %v, %v; want only the system default", ids(apps), err)
 	}
+	// A type alone, with no path, lists as the file does and is never launched.
+	withPath, _ := f.src.Apps(ctx, ntopenwith.Target{Path: f.png}, ntopenwith.Open)
+	only := ntopenwith.Target{Ext: ".png", Kind: "image"}
+	apps, err = f.src.Apps(ctx, only, ntopenwith.Open)
+	if err != nil || len(apps) == 0 || !reflect.DeepEqual(ids(apps), ids(withPath)) {
+		t.Fatalf("type only: %v, %v; with a path %v", ids(apps), err, ids(withPath))
+	}
+	if _, err := f.src.Launch(ctx, only, ntopenwith.Open, apps[0]); err == nil {
+		t.Fatal("a target with no path was launched")
+	}
 }
 
 func TestWindowsSourceContextAndErrors(t *testing.T) {
@@ -384,7 +394,7 @@ func TestWindowsURL(t *testing.T) {
 		}
 		return []string{`C:\Program Files\Browser.exe`, "--new", "%1"}, nil
 	}
-	target := ntopenwith.Target{URL: `HTTPS://example.com/?q="&b=|^%25%1`, Kind: "links"}
+	target := ntopenwith.Target{URL: `HTTPS://example.com/?q='&b=|^%25%1`, Kind: "links"}
 	apps, err := f.src.Apps(t.Context(), target, ntopenwith.Open)
 	if err != nil || !reflect.DeepEqual(ids(apps), []string{"win:First.URL", "system", "win:Other.URL"}) || !apps[0].Default {
 		t.Fatalf("Apps = %v, %v", apps, err)

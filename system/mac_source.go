@@ -173,7 +173,9 @@ func (s *macSource) Launch(ctx context.Context, t ntopenwith.Target, v ntopenwit
 		if app.ID == ntopenwith.SystemID {
 			return nil, start([]string{"open", "-u", arg})
 		}
-		return nil, start([]string{"open", "-b", offered[i].bundle.ID, "-u", arg})
+		// The bundle is named by its path, as for a file, so that of two
+		// copies of an app the one listed is the one started.
+		return nil, start([]string{"open", "-a", offered[i].bundle.Path, "-u", arg})
 	}
 	if app.ID == ntopenwith.SystemID {
 		return nil, start([]string{"open", arg})

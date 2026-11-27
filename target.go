@@ -21,7 +21,9 @@ const (
 	Edit Verb = "edit"
 )
 
-// Target names exactly one file, folder or URL.
+// Target names one file, folder or URL. A target with neither Path nor URL
+// but with Ext or Kind names a type alone: it can be listed and given a
+// default, as a settings screen does, but not launched.
 type Target struct {
 	// Path is the absolute path of the file.
 	Path string
@@ -38,13 +40,19 @@ type Target struct {
 	Text bool
 }
 
-// Normalize checks that exactly one of Path and URL is set. For a URL it
-// validates the address and fills an empty Kind with the lower-case scheme.
-// A scheme of one letter is refused, since it is how a Windows path begins.
-// File-only fields (Ext, Directory and Text) are cleared for URLs.
+// Normalize checks that Path and URL are not both set, and that a target with
+// neither names a type by Ext or Kind. For a URL it validates the address and
+// fills an empty Kind with the lower-case scheme. A scheme of one letter is
+// refused, since it is how a Windows path begins, and so is a double quote,
+// which a valid URL writes as %22 and some Windows programs read as the end
+// of the argument. File-only fields (Ext, Directory and Text) are cleared for
+// URLs.
 func (t Target) Normalize() (Target, error) {
-	if (t.Path == "") == (t.URL == "") {
-		return Target{}, errors.New("target needs exactly one of Path and URL")
+	switch {
+	case t.Path != "" && t.URL != "":
+		return Target{}, errors.New("target has both Path and URL")
+	case t.Path == "" && t.URL == "" && t.Ext == "" && t.Kind == "":
+		return Target{}, errors.New("target needs a Path, a URL, or a type in Ext or Kind")
 	}
 	if t.URL == "" {
 		if strings.ContainsRune(t.Path, 0) {
@@ -54,6 +62,9 @@ func (t Target) Normalize() (Target, error) {
 	}
 	if !utf8.ValidString(t.URL) || strings.IndexFunc(t.URL, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
 		return Target{}, errors.New("URL contains invalid text, spaces or control characters")
+	}
+	if strings.ContainsRune(t.URL, '"') {
+		return Target{}, errors.New(`URL contains a double quote; write it as %22`)
 	}
 	u, err := url.Parse(t.URL)
 	if err != nil {
@@ -74,7 +85,8 @@ func (t Target) Normalize() (Target, error) {
 }
 
 // LaunchArgument returns the checked absolute path or the original URL to
-// pass to an app. A URL only supports Open.
+// pass to an app. A URL only supports Open. A target with only a type has
+// nothing to launch and is an error.
 func (t Target) LaunchArgument(v Verb) (string, error) {
 	t, err := t.Normalize()
 	if err != nil {

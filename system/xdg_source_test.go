@@ -120,6 +120,16 @@ func TestTypeComesFromExtOverPath(t *testing.T) {
 	if !apps[1].Terminal || apps[0].Terminal {
 		t.Errorf("Terminal = %v, %v; want only nano", apps[0].Terminal, apps[1].Terminal)
 	}
+	// A type alone, with no path, lists the same and is never launched.
+	only := ntopenwith.Target{Ext: ".txt", Kind: "text"}
+	apps, err = src.Apps(context.Background(), only, ntopenwith.Open)
+	if err != nil || !reflect.DeepEqual(ids(apps), []string{"system", "xdg:nano.desktop"}) {
+		t.Fatalf("type only: %v, %v", ids(apps), err)
+	}
+	started := capture(t)
+	if _, err := src.Launch(context.Background(), only, ntopenwith.Open, apps[0]); err == nil || len(*started) != 0 {
+		t.Fatalf("type only launch: %v, started %q", err, *started)
+	}
 }
 
 func TestEditListsOnlyCategoryMatchesAndNoDefault(t *testing.T) {
