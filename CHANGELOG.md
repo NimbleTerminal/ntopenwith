@@ -25,6 +25,9 @@
 * Add fuzz targets for `Exec` expansion, key files, URL validation, command
   substitution, editor settings, preferences and Windows URL commands, and
   `task fuzz` to run them.
+* Update purego to v0.11.3 and `golang.org/x/sys` to v0.50.0; update the
+  examples to Bubble Tea v2.2.0 (and the js/wasm fork to match), Bubbles v2.2.2, Lip Gloss v2.1.1 and booba
+  v0.13.0; run CI on Go 1.27.4.
 * `List`'s `Launch` reports `ErrNotOffered` for an app it does not offer
   before it checks the path, as it did in v0.1.2.
 * Accept URLs in `ntopen list` and `ntopen open` (an existing file named like

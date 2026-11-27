@@ -38,7 +38,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## github.com/ebitengine/purego v0.11.2
+## github.com/ebitengine/purego v0.11.3
 
 ```
                                  Apache License
@@ -451,7 +451,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
    limitations under the License.
 ```
 
-## golang.org/x/sys v0.49.0
+## golang.org/x/sys v0.50.0
 
 ```
 Copyright 2009 The Go Authors.
@@ -488,7 +488,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 The programs in examples/, and the browser demo built from examples/choose,
 also link these.
 
-## charm.land/bubbles/v2 v2.2.1
+## charm.land/bubbles/v2 v2.2.2
 
 ```
 MIT License
@@ -514,7 +514,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## charm.land/bubbletea/v2 v2.1.1
+## charm.land/bubbletea/v2 v2.2.0
 
 ```
 MIT License
@@ -540,7 +540,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## charm.land/lipgloss/v2 v2.0.6
+## charm.land/lipgloss/v2 v2.1.1
 
 ```
 MIT License
@@ -650,7 +650,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## github.com/charmbracelet/x/ansi v0.11.9
+## github.com/charmbracelet/x/ansi v0.12.0
 
 ```
 MIT License
@@ -896,7 +896,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## github.com/neomantra/bubbletea/v2 v2.0.0-20261014185126-aa0ac3f1b5fe
+## github.com/neomantra/bubbletea/v2 v2.0.0-20261126145951-23be5791808c
 
 ```
 MIT License
@@ -954,7 +954,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## github.com/rivo/uniseg v0.4.7
+## github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06
 
 ```
 MIT License
@@ -1038,7 +1038,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## nimbleterminal.dev/booba v0.12.1
+## nimbleterminal.dev/booba v0.13.0
 
 ```
 MIT License
