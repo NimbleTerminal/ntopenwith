@@ -5,5 +5,5 @@ go 1.26.8
 require (
 	github.com/ebitengine/purego v0.11.3
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
-	golang.org/x/sys v0.50.0
+	golang.org/x/sys v0.51.0
 )

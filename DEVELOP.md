@@ -97,13 +97,12 @@ ntfilepicker and booba stay out of the library's `go.mod`. It holds `ntopen`,
 `choose`, and `internal/demorun`, which publishes the keys to a browser host's
 action bar. booba's asset exporter is a `tool` of the module.
 
-The browser demo is `examples/choose -pretend` built for js/wasm and run by
-[booba](https://nimbleterminal.dev/booba) over ntwebterm. Bubble Tea
-and the clipboard need forks under js/wasm; `wasm.work` (with `wasm.work.sum`)
-replaces them for the WASM build only, and native builds use `go.mod`.
+The browser demo is `examples/choose -pretend` built for js/wasm with the
+upstream modules in `examples/go.mod` (no forks or workspace) and run by
+[booba](https://nimbleterminal.dev/booba) over ntwebterm.
 
 ```sh
-task build-wasm        # examples/choose → web/demos/choose.wasm (GOWORK=wasm.work)
+task build-wasm        # examples/choose → web/demos/choose.wasm
 task build-wasm-site   # that, plus booba's runtime, LICENSE and the notices, into web/
 task check-site        # node --check, scripts/check-site.mjs, scripts/smoke-demo.mjs
 task ci-site           # build-wasm-site, then check-site (CI: the Ubuntu job only)

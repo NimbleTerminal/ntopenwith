@@ -1,5 +1,12 @@
 # `ntopenwith` CHANGELOG
 
+## Unreleased
+
+* Update `golang.org/x/sys` to v0.51.0. Update the examples to Bubble Tea
+  v2.3.0, ntfilepicker v0.2.2 and booba v0.14.0, and remove `wasm.work` and its
+  Bubble Tea and clipboard forks so the browser demo builds with upstream
+  modules alone. Run CI on Go 1.27.5.
+
 ## v0.2.0 (2026-11-27)
 
 Web addresses: list the apps for a URL's scheme, save a choice, and open it

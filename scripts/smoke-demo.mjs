@@ -63,11 +63,13 @@ try {
   bubbletea_write('\x1b\r'); // Alt+Enter: the "Open with" chooser.
   await expectOutput('Open report.pdf with');
   // Tab: the Edit with list for the same file, then back. Only the words that
-  // change are redrawn, so look for the footer's "Enter edit · Tab open with".
+  // change are redrawn, skipping unchanged cells between them.
   bubbletea_write('\t');
-  await expectOutput('edit · Tab open');
+  const editView = await expectOutput('open');
+  assert.ok(editView.includes('Edit') && editView.includes('edit'));
   bubbletea_write('\t');
-  await expectOutput('open · Tab edit');
+  const openView = await expectOutput('edit');
+  assert.ok(openView.includes('Open') && openView.includes('System default') && openView.includes('Safari') && openView.includes('open'));
   // The terminal is sent only what changed, so each step below is checked by
   // text that is new on the screen.
   bubbletea_write('\x1b[Bd'); // Down to System default, and make it the default.

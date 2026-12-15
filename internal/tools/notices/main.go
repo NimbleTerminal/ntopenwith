@@ -44,12 +44,12 @@ func run() error {
 	for _, p := range [][2]string{{"darwin", "arm64"}, {"linux", "amd64"}, {"windows", "amd64"}, {"freebsd", "amd64"}, {"js", "wasm"}} {
 		library = append(library, build{".", p[0], p[1], []string{"GOWORK=off"}, []string{"./..."}})
 	}
-	// The examples natively, and the browser demo with the forks of wasm.work.
+	// The examples natively, and the browser demo.
 	var examples []build
 	for _, p := range [][2]string{{"darwin", "arm64"}, {"linux", "amd64"}, {"windows", "amd64"}, {"freebsd", "amd64"}} {
 		examples = append(examples, build{"examples", p[0], p[1], []string{"GOWORK=off"}, []string{"./..."}})
 	}
-	examples = append(examples, build{"examples", "js", "wasm", []string{"GOWORK=" + mustWorkspace()}, []string{"./choose"}})
+	examples = append(examples, build{"examples", "js", "wasm", []string{"GOWORK=off"}, []string{"./choose"}})
 
 	libraryModules, err := list(library, nil)
 	if err != nil {
@@ -188,12 +188,4 @@ func section(b *bytes.Buffer, title, note string, text []byte) {
 	b.WriteString("```\n")
 	b.Write(bytes.TrimRight(text, "\n"))
 	b.WriteString("\n```\n\n")
-}
-
-func mustWorkspace() string {
-	p, err := filepath.Abs("wasm.work")
-	if err != nil {
-		panic(err)
-	}
-	return p
 }

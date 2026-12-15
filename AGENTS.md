@@ -36,11 +36,10 @@ CHANGELOG consistent with the code. Written for gloss to move onto
   default), native or `-pretend`
   (a made-up home folder with an example.com link and a pretend `Source` in `pretend.go`; always under
   js/wasm). `examples/internal/demorun` publishes keys to booba's action bar.
-- `web/`, `scripts/`, `wasm.work`: the browser demo of `choose`, as in
-  `../ntfilepicker`. `wasm.work` holds the js/wasm forks of Bubble Tea and the
-  clipboard; only `index.html`, `site.js` and `site.css` in `web/` are
-  sources, the rest is generated and ignored. `.github/workflows/pages.yml`
-  publishes it.
+- `web/`, `scripts/`: the browser demo of `choose`, as in `../ntfilepicker`,
+  built for js/wasm with upstream modules alone (no forks or workspace). Only
+  `index.html`, `site.js` and `site.css` in `web/` are sources, the rest is
+  generated and ignored. `.github/workflows/pages.yml` publishes it.
 - `internal/tools/notices`: `THIRD_PARTY_NOTICES.md` for every OS: the
   library's dependencies, then those the examples and the WASM build add.
 
