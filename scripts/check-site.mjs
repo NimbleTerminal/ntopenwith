@@ -8,9 +8,10 @@ for (const api of [BoobaTerminal, installActionBar, installRendererHud, parseRen
 }
 for (const file of [
   'index.html', 'site.css', 'site.js', 'wasm_exec.js', 'booba/booba.js',
-  'ntwebterm/ntwebterm.js', 'ntwebterm/ghostty-vt.wasm',
+  'ntwebterm/ntwebterm.js', 'ntwebterm/ghostty-vt.wasm', 'ntwebterm/THIRD-PARTY-NOTICES.txt',
   'LICENSE', 'THIRD_PARTY_NOTICES.md', 'demos/choose.wasm',
 ]) await access(`web/${file}`);
+await assert.rejects(access('web/ghostty-web'), 'legacy ghostty-web alias is not deployed');
 const bytes = await readFile('web/demos/choose.wasm');
 assert.deepEqual([...bytes.subarray(0, 4)], [0, 97, 115, 109], 'WASM header');
 assert.ok(WebAssembly.validate(bytes), 'valid WASM');

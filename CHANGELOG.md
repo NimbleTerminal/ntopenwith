@@ -1,11 +1,13 @@
 # `ntopenwith` CHANGELOG
 
-## Unreleased
+## v0.3.0 (2026-12-15)
 
 * Update `golang.org/x/sys` to v0.51.0. Update the examples to Bubble Tea
   v2.3.0, ntfilepicker v0.2.2 and booba v0.14.0, and remove `wasm.work` and its
   Bubble Tea and clipboard forks so the browser demo builds with upstream
   modules alone. Run CI on Go 1.27.5.
+* Deploy only the `ntwebterm/` runtime, not booba's legacy `ghostty-web/`
+  alias, and link ntwebterm's license notices from the site footer.
 
 ## v0.2.0 (2026-11-27)
 

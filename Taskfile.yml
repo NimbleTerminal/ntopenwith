@@ -132,6 +132,9 @@ tasks:
     cmds:
       - task: build-wasm
       - go -C examples tool booba-assets --no-index ../web/
+      # booba-assets also writes ghostty-web/, an alias for sites built before
+      # ntwebterm; this site loads ntwebterm/ only.
+      - rm -rf web/ghostty-web
       - cp LICENSE.txt web/LICENSE
       - cp THIRD_PARTY_NOTICES.md web/
 
